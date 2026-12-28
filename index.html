@@ -240,8 +240,12 @@ const START=[[['Weapon','Quarry Maul','flat',7],['Body','Ox-hide Hauberk','life'
 const gear=c=>START[c].forEach(([sl,nm,k,v],i)=>{S.eq[sl]??={s:sl,nm,l:1,r:1,m:[[k,v]],id:c*10+i+1}});
 const MATS={scrap:'Scrap',ember:'Ember essence',blood:'Blood essence',wind:'Gale essence',fang:'Fang essence'},ESS={ember:'inc',blood:'life',wind:'spd',fang:'crit'};
 const gain=(k,n)=>{S.mat[k]=(S.mat[k]||0)+n};
-// ground loot is only for show: everything is already yours when it lands
+// ground loot is only for show: rewards are already yours; the visuals return after 3 seconds
 var lootAt=null,drops=[];
+const LOOT_PICKUP=3,LOOT_TAKE=.4;
+// age loot in the main update, not in the renderer, so it cannot linger while rendering is paused
+function ageDrops(dt){drops=drops.filter(d=>{d.t+=dt;return d.t<LOOT_PICKUP})}
+const lootTake=d=>Math.max(0,Math.min(1,(d.t-(LOOT_PICKUP-LOOT_TAKE))/LOOT_TAKE));
 // the on-screen list of what was picked up; repeats are counted together
 function drop(text,kind){if(!lootAt)return;const a=Math.random()*6.283,r=35+Math.random()*75;drops.push({text,kind,x0:lootAt.x,y0:lootAt.y,x:lootAt.x+Math.cos(a)*r,y:lootAt.y+Math.sin(a)*r*.7,t:-Math.random()*.15-(mon.boss&&lootAt.fell?1.15:0)});if(drops.length>24)drops.shift()}
 const dropItem=it=>drop(it.nm||['','Fine ','Rare '][it.r]+TIER[tier(it.l)]+' '+SLOTS[it.s],'r'+it.r),dropOrb=i=>drop('Orb of '+ORBS[i][1],'orb'),dropMat=(k,n)=>drop((n>1?n+'x ':'')+MATS[k],'mat');
@@ -1428,17 +1432,17 @@ lootorb(c){const g=new THREE.Group();add(g,ball(.13,20,14),M('gold','#e0b060'),[
 lootmat(){const g=new THREE.Group();add(g,cluster_(3,.8,2),M('ice','#c8b088'),[0,.13,0],[0,0,0],[.3,.3,.3]);return g},
 lootmap(c){const g=new THREE.Group();add(g,tube_(.075,.075,.5,16),M('bone','#f0e2c0'),[0,.1,0],[0,.5,1.5708]);for(const e of[-1,1])add(g,tube_(.1,.1,.05,16),M('gold','#c9973f'),[Math.cos(.5)*e*.25,.1,-Math.sin(e*.5)*.25],[0,.5,1.5708]);add(g,band(.085,.02),M('glow',c),[0,.1,0],[0,2.07,0]);return g}});
 const LOOTC={r0:'#d6d2c8',r1:'#6f8fff',r2:'#ffd23c',orb:'#ffb04a',mat:'#c8b080',map:'#ff4a3a'};let lying=[];
-function loot3(dt){for(const d of drops){if(d.t<0)continue;const kind=d.kind,beam=DROP[kind]?.[3],stay=beam?4.6:2.8,fly=Math.min(1,d.t/.4),take=Math.max(0,Math.min(1,(d.t-stay)/.4)),c=LOOTC[kind]||'#ffffff';
+function loot3(dt){for(const d of drops){if(d.t<0)continue;const kind=d.kind,beam=DROP[kind]?.[3],fly=Math.min(1,d.t/.4),take=lootTake(d),c=LOOTC[kind]||'#ffffff';
 let x=(d.x0+(d.x-d.x0)*fly)/30,z=(d.y0+(d.y-d.y0)*fly)/30,y=.02+Math.sin(fly*3.14159)*1.9;if(take){const k=take*take;x+=(hx/30-x)*k;z+=(hy/30-z)*k;y+=k*1.3}
 if(!d.o&&lying.length<60){d.o=prop(W3.sc,kind=='map'?'lootmap':kind=='orb'?'lootorb':kind=='mat'?'lootmat':'lootsword',x,z,d.x%6,1.25,c);lying.push(d)}
 if(d.o){d.o.position.set(x,y,z);d.o.rotation.set((1-fly)*7,d.x%6+(kind=='orb'?clock*1.6:0)+(1-fly)*6,0);d.o.scale.setScalar(1.25*(1-take*.75))}
 const q=rgb(c),a=fly*(1-take);if(!beam){sprite(BA,x,y+.12,z,.3,q,.9,a,1);continue}const s=.85+.15*Math.sin(d.t*5);decal(BA,x,z,.95,q,1.5*s,a,1);decal(BA,x,z,.62+.06*Math.sin(d.t*3),q,1.3,a*.8,2,d.x%7);if(fly==1){ribbon([[x,0,z],[x,1.6,z],[x,3.4,z],[x,5.4,z]],.17*s,q,2.6,u=>a*(1-u)*(1-u*.4),0,d.x%9,0);sprite(BA,x,y+.2,z,.75,q,1.8*s,a,4,0,d.t*.5);if(Math.random()<dt*7)spit({x:x+rn(-.25,.25),y:.1,z:z+rn(-.25,.25),vy:rn(.7,1.6),life:rn(.7,1.3),s:.035,c:q,e:7,kind:1,sway:1})}}
 lying=lying.filter(d=>drops.includes(d)||(W3.sc.remove(d.o),false))}
 function drawLoot(g,w,h,dt){const at=(x,y,up)=>{const v=new THREE.Vector3(x/30,up,y/30).project(W3.cam);return[(v.x+1)*w/2,(1-v.y)*h/2]},placed=[];
-drops=drops.filter(d=>{d.t+=dt;const beam=DROP[d.kind][3],stay=beam?4.6:2.8;return d.t<stay+.4});
+drops=drops.filter(d=>d.t<LOOT_PICKUP);
 g.save();g.textAlign='center';g.textBaseline='middle';g.font='700 '+(w<500?11:13)+'px Alegreya, serif';
 for(let y=150;y<=262;y+=16)placed.push({x:w-84,y,w:152});
-for(const d of drops){if(d.t<0)continue;const[col,edge,back,beam]=DROP[d.kind],stay=beam?4.6:2.8,fly=Math.min(1,d.t/.4),take=Math.max(0,(d.t-stay)/.4);
+for(const d of drops){if(d.t<0)continue;const[col,edge,back,beam]=DROP[d.kind],fly=Math.min(1,d.t/.4),take=lootTake(d);
 let x=d.x0+(d.x-d.x0)*fly,y=d.y0+(d.y-d.y0)*fly,up=.12+Math.sin(fly*3.14159)*2.2;
 if(take){const k=take*take;x+=(hx-x)*k;y+=(hy-y)*k;up+=k*1.4}
 const[px,py]=at(x,y,up);
@@ -1602,7 +1606,7 @@ if(hurt>0){if(!GX.mode){g.fillStyle=`rgba(190,30,20,${hurt*.18})`;g.fillRect(0,0
 const firstQ=()=>Math.min(globalThis.innerWidth||999,globalThis.innerHeight||999)<560?1:2;setQuality(S.gfx??S.gfxQ??firstQ());
 requestAnimationFrame(frame);
 let last=Date.now(),saveAt=0;
-setInterval(()=>{const now=Date.now();let d=Math.min(60,(now-last)/1000);last=now;while(d>0&&S.cls!=null&&S.name){step(Math.min(.1,d));d-=.1}
+setInterval(()=>{const now=Date.now();let d=Math.min(60,(now-last)/1000);last=now;ageDrops(d);while(d>0&&S.cls!=null&&S.name){step(Math.min(.1,d));d-=.1}
 S.time=now;if(now>saveAt){saveAt=now+3000;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(dirty&&!document.querySelector('#panel:hover'))render();draw()},100);
 render();

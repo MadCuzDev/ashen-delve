@@ -201,8 +201,12 @@ const START=[[['Weapon','Quarry Maul','flat',7],['Body','Ox-hide Hauberk','life'
 const gear=c=>START[c].forEach(([sl,nm,k,v],i)=>{S.eq[sl]??={s:sl,nm,l:1,r:1,m:[[k,v]],id:c*10+i+1}});
 const MATS={scrap:'Scrap',ember:'Ember essence',blood:'Blood essence',wind:'Gale essence',fang:'Fang essence'},ESS={ember:'inc',blood:'life',wind:'spd',fang:'crit'};
 const gain=(k,n)=>{S.mat[k]=(S.mat[k]||0)+n};
-// ground loot is only for show: everything is already yours when it lands
+// ground loot is only for show: rewards are already yours; the visuals return after 3 seconds
 var lootAt=null,drops=[];
+const LOOT_PICKUP=3,LOOT_TAKE=.4;
+// age loot in the main update, not in the renderer, so it cannot linger while rendering is paused
+function ageDrops(dt){drops=drops.filter(d=>{d.t+=dt;return d.t<LOOT_PICKUP})}
+const lootTake=d=>Math.max(0,Math.min(1,(d.t-(LOOT_PICKUP-LOOT_TAKE))/LOOT_TAKE));
 // the on-screen list of what was picked up; repeats are counted together
 function drop(text,kind){if(!lootAt)return;const a=Math.random()*6.283,r=35+Math.random()*75;drops.push({text,kind,x0:lootAt.x,y0:lootAt.y,x:lootAt.x+Math.cos(a)*r,y:lootAt.y+Math.sin(a)*r*.7,t:-Math.random()*.15-(mon.boss&&lootAt.fell?1.15:0)});if(drops.length>24)drops.shift()}
 const dropItem=it=>drop(it.nm||['','Fine ','Rare '][it.r]+TIER[tier(it.l)]+' '+SLOTS[it.s],'r'+it.r),dropOrb=i=>drop('Orb of '+ORBS[i][1],'orb'),dropMat=(k,n)=>drop((n>1?n+'x ':'')+MATS[k],'mat');
@@ -1169,10 +1173,10 @@ if(!anim||anim.t<.45)anim={i,t:1};if(W3){FX[i](m,SKILLS[i][9]);comet(i,m);bigFx(
 const DROP={r0:['#d6d2c8','#4a463e','rgba(8,8,8,.85)'],r1:['#9fb4ff','#3a4a9a','rgba(6,8,22,.88)'],r2:['#ffe56a','#b89a20','rgba(20,16,2,.9)','255,220,70'],
 orb:['#f0d9a0','#b08a48','rgba(30,20,6,.92)','255,190,90'],mat:['#c8b894','#5a5040','rgba(10,9,6,.85)'],map:['#1a0c0c','#d8403a','rgba(236,232,222,.95)','255,90,80']};
 function drawLoot(g,w,h,dt){const at=(x,y,up)=>{const v=new THREE.Vector3(x/30,up,y/30).project(W3.cam);return[(v.x+1)*w/2,(1-v.y)*h/2]},placed=[];
-drops=drops.filter(d=>{d.t+=dt;const beam=DROP[d.kind][3],stay=beam?4.6:2.8;return d.t<stay+.4});
+drops=drops.filter(d=>d.t<LOOT_PICKUP);
 g.save();g.textAlign='center';g.textBaseline='middle';g.font='700 '+(w<500?11:13)+'px Alegreya, serif';
 for(let y=150;y<=262;y+=16)placed.push({x:w-84,y,w:152});
-for(const d of drops){if(d.t<0)continue;const[col,edge,back,beam]=DROP[d.kind],stay=beam?4.6:2.8,fly=Math.min(1,d.t/.4),take=Math.max(0,(d.t-stay)/.4);
+for(const d of drops){if(d.t<0)continue;const[col,edge,back,beam]=DROP[d.kind],fly=Math.min(1,d.t/.4),take=lootTake(d);
 let x=d.x0+(d.x-d.x0)*fly,y=d.y0+(d.y-d.y0)*fly,up=.12+Math.sin(fly*3.14159)*2.2;
 if(take){const k=take*take;x+=(hx-x)*k;y+=(hy-y)*k;up+=k*1.4}
 const[px,py]=at(x,y,up);
@@ -1314,7 +1318,7 @@ const vg=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*
 if(hurt>0){g.fillStyle=`rgba(190,30,20,${hurt*.18})`;g.fillRect(0,0,w,h);hurt-=dt*3}swing=Math.max(0,swing-dt*4)}
 requestAnimationFrame(frame);
 let last=Date.now(),saveAt=0;
-setInterval(()=>{const now=Date.now();let d=Math.min(60,(now-last)/1000);last=now;while(d>0&&S.cls!=null&&S.name){step(Math.min(.1,d));d-=.1}
+setInterval(()=>{const now=Date.now();let d=Math.min(60,(now-last)/1000);last=now;ageDrops(d);while(d>0&&S.cls!=null&&S.name){step(Math.min(.1,d));d-=.1}
 S.time=now;if(now>saveAt){saveAt=now+3000;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(dirty&&!document.querySelector('#panel:hover'))render();draw()},100);
 render();
