@@ -123,7 +123,7 @@ h1,h2,.view #me h1{text-shadow:none!important}
 <script>
 const KEY='ashen-delve-1',$=id=>document.getElementById(id),R=n=>Math.random()*n|0;
 const SLOTS={Weapon:'Cleaver',Helm:'Hood',Body:'Hauberk',Gloves:'Grips',Boots:'Treads',Ring:'Band',Amulet:'Charm'};
-const MODS={flat:['+# damage',2,.9],inc:['#% increased damage',8,1.2],spd:['#% attack speed',4,.25],crit:['+#% crit chance',2,.15],life:['+# life',12,5],arm:['+# armour',8,4],leech:['#% life leech',1,.04],more:['#% more damage',0],dr:['#% less damage taken',0],critm:['+#% crit damage',0],maxp:['#% maximum life',0],aspd:['#% more attack speed',0],regen:['# life per second',2,.6],find:['#% item rarity',6,.6],ms:['#% movement speed',7,.15]};
+const MODS={flat:['+# damage',2,.9],inc:['#% increased damage',8,1.2],spd:['#% attack speed',4,.25],crit:['+#% crit chance',2,.15],life:['+# life',12,5],arm:['+# armour',8,4],leech:['#% life leech',1,.04],more:['#% more damage',0],dr:['#% less damage taken',0],critm:['+#% crit damage',0],maxp:['#% maximum life',0],aspd:['#% more attack speed',0],regen:['# life per second',2,.6],find:['#% item rarity',6,.6],ms:['#% movement speed',7,.15],mana:['+# maximum mana',0],manap:['#% maximum mana',0],mreg:['# mana per second',0],mcost:['#% less skill mana cost',0]};
 const ORBS=[['kindle','Kindling','Normal to magic'],['flux','Flux','Reroll a magic item'],['crown','Crowning','Magic to rare, adds a mod'],['turmoil','Turmoil','Reroll a rare'],['zenith','Zenith','Add a mod to a rare (max 6)'],['ash','Ash','Strip back to normal']];
 // name, description, damage, speed, bonus crit, type, effect, unlock level, mana cost, colour
 const SKILLS=[['Heavy Blow','Big slow hits',1.7,.75,0,'melee','ring',1,6,'#ffb04a'],['Rapid Cuts','Fast light hits, double leech',.75,1.6,0,'melee','arc',1,3,'#bfe4ff'],['Cinder Bolt','A fire bolt with +15% crit chance',1.1,1,15,'spell','bolt',1,7,'#ff8a2c'],
@@ -139,7 +139,7 @@ const SLOT_LV=[1,5,15,28,42],slots=()=>SLOT_LV.filter(l=>S.lv>=l).length;
 const open_=i=>S.lv>=SKILLS[i][7]||S.cls!=null&&CL[S.cls][5]==i;
 const supOpen=j=>S.lv>=SUPS[j][1]&&(SUPS[j][0]!='Fortune'||!!S.cleared);
 const linked=(i=S.skill)=>(S.links[i]||[]).filter(supOpen).slice(0,slots());
-const maxMana=()=>50+S.lv*4,cost=(i=S.skill)=>linked(i).reduce((c,j)=>c*SUPS[j][4],SKILLS[i][8]);
+const maxMana=(t=stats())=>(50+S.lv*4+(t.mana||0))*(1+(t.manap||0)/100),cost=(i=S.skill,t=stats())=>linked(i).reduce((c,j)=>c*SUPS[j][4],SKILLS[i][8])*(1-(t.mcost||0)/100);
 const USE_LV=[1,6,18,35],uses=()=>USE_LV.filter(l=>S.lv>=l).length;
 const loadout=()=>{const a=(S.active||[S.skill]).filter(open_).slice(0,uses());return a.length?a:[S.skill]};
 const total=()=>loadout().reduce((a,i)=>a+stats(i).dps,0);
@@ -160,7 +160,7 @@ const ARM=[['Might','inc12','life15',['Titan’s Grip','inc10','more12 flat8','N
 ['Shadow','crit3','critm12',['Assassin','crit3','critm45 more8','The first strike should be the last.'],['Slip Away','life12','dr8 spd8','They swing where you were.']],
 ['Sorcery','inc12','crit3',['Wildfire','inc12','more18','The flame wants more.'],['Blood Rite','leech1','leech3 maxp8','Their strength becomes yours.']],
 ['Faith','regen2','life18',['Devotion','life15','maxp15 regen12','Belief knits the flesh.'],['Zeal','inc10','more12 spd8','Conviction quickens the arm.']]];
-const WHY={aspd:'Multiplies your attack speed.',flat:'Adds damage to each hit before multipliers.',inc:'Increases damage; adds up with other increases.',more:'Multiplies your final damage.',spd:'Changes how often you attack.',crit:'Chance to land a critical hit.',critm:'Makes critical hits hit harder.',life:'Changes your maximum life.',maxp:'Scales your maximum life by a percentage.',arm:'Armour reduces the damage you take.',dr:'Cuts all damage taken.',leech:'Heals you for part of the damage dealt.',regen:'Heals you every second.',find:'Better chance of magic and rare items.',ms:'Sprint faster between fights. Caps at 100% in total.'};
+const WHY={aspd:'Multiplies your attack speed.',flat:'Adds damage to each hit before multipliers.',inc:'Increases damage; adds up with other increases.',more:'Multiplies your final damage.',spd:'Changes how often you attack.',crit:'Chance to land a critical hit.',critm:'Makes critical hits hit harder.',life:'Changes your maximum life.',maxp:'Scales your maximum life by a percentage.',arm:'Armour reduces the damage you take.',dr:'Cuts all damage taken.',leech:'Heals you for part of the damage dealt.',regen:'Heals you every second.',find:'Better chance of magic and rare items.',ms:'Sprint faster between fights. Caps at 100% in total.',mana:'Raises your maximum mana.',manap:'Scales your maximum mana by a percentage.',mreg:'Restores mana every second.',mcost:'Reduces the mana cost of your skills.'};
 const N=[],E=[],node=(a,r,e,n,lore,size)=>{a=a*Math.PI/180;N.push({x:400+Math.cos(a)*r,y:400+Math.sin(a)*r,e:eff(e),n,lore,size});return N.length-1};
 CL.forEach((c,a)=>node(a*60-90,60,c[1],c[0]+' start','Where every '+c[0]+' begins.',11));
 const PATH=CL.map((c,a)=>{const g=a*60-90,[nm,x,y,...cl]=ARM[a],m=[a];
@@ -228,6 +228,10 @@ const A=ring(600,'Inner Reach'),B=ring(798,'Outer Reach');
 N.forEach((n,i)=>{if(i>=A[0])return;const r=Math.hypot(n.x-400,n.y-400);if(r<520)return;const d=(Math.atan2(n.y-400,n.x-400)*180/Math.PI+450)%360;E.push([i,A[Math.round(d/7.5)%48]])});
 for(let i=0;i<24;i++){const k=i*2+1,far=cluster(A[k],699,k*7.5-90,WIDE[side(k)][i%4]);E.push([far,B[k]])}
 for(let i=0;i<48;i++){const at=i%8,w=WIDE[side(i)];if(at<7)cluster(B[i],at%2?898:878,i*7.5-90,w[4+at]);else{let last=B[i];const[name,big,lore]=w[11];for(let j=0;j<2;j++){const n=put(...P(848+j*38,i*7.5-90),ARM[side(i)][1],name+' training','Leads to '+name+'.',7);E.push([last,n]);last=n}E.push([last,put(...P(940,i*7.5-90),big,name,lore,16)])}}}
+// mana branches hang inward from the outer ring; appended so existing save indices stay valid
+const MANA_RING=N.map((n,i)=>n.n.startsWith('Outer Reach')?i:-1).filter(i=>i>=0);
+[0,1,2,3,4,5].forEach(a=>{const from=MANA_RING[a*8+4],p=N[from],deg=Math.atan2(p.y-400,p.x-400)*180/Math.PI;let last=from;
+[[740,'Mana Spring','mreg2','A steady flow feeds your spells.',6],[700,'Clear Channel','mcost3','Each spell asks for less.',6],[660,'Deep Well','mana25 manap10 mreg4','A deeper reserve and a stronger current.',11]].forEach(([r,name,e,lore,size])=>{const n=node(deg,r,e,name+' '+(a+1),lore,size);E.push([last,n]);last=n})});
 function mod(it,want,pow){const k=Object.keys(MODS).filter(k=>MODS[k][1]&&(k!='find'||S.cleared)&&(k!='ms'||it.s=='Boots')&&!it.m.some(m=>m[0]==k)),p=want&&k.includes(want)?want:k[R(k.length)],[,b,g]=MODS[p];it.m.push([p,Math.max(1,Math.round((b+g*it.l)*(1+tier(it.l)*.15)*(pow||.6+Math.random()*.7)))])}
 function roll(it,r){it.r=r;it.m=[];const n=r==0?0:r==1?1+R(2):3+R(tier(it.l)>2?2:3)+(tier(it.l)>2);for(let i=0;i<n;i++)mod(it)}
 function make(l,boost){const s=Object.keys(SLOTS)[R(7)],x=Math.random()/boost,it={s,l,id:Date.now()+Math.random()};roll(it,x<Math.min(.4,.05+l*.008)?2:x<Math.min(.85,.35+l*.012)||hasAt('gild')?1:0);return it}
@@ -249,7 +253,7 @@ const yieldText=y=>Object.entries(y).map(([k,v])=>k=='orb'?'1 Orb of '+ORBS.find
 const salvage=it=>Object.entries(yields(it)).forEach(([k,v])=>k=='orb'?S.orbs[v]++:gain(k,v));
 function recycle(list,by='Recycled'){if(!list.length)return;const sum={},orbs=[];list.forEach(it=>{const y=yields(it);salvage(it);Object.entries(y).forEach(([k,v])=>k=='orb'?orbs.push(v):sum[k]=(sum[k]||0)+v)});
 S.bag=S.bag.filter(i=>!list.includes(i));log(by+' '+list.length+(list.length>1?' items: ':' item: ')+yieldText(sum)+(orbs.length?', '+orbs.length+' orb'+(orbs.length>1?'s':''):'')+'.')}
-function stats(sk=loadout()[0]){const t={flat:0,inc:0,spd:0,crit:5,life:0,arm:0,leech:0,regen:1,find:0,more:0,dr:0,critm:0,maxp:0,aspd:0,charge:0,ms:0};
+function stats(sk=loadout()[0]){const t={flat:0,inc:0,spd:0,crit:5,life:0,arm:0,leech:0,regen:1,find:0,more:0,dr:0,critm:0,maxp:0,aspd:0,charge:0,ms:0,mana:0,manap:0,mreg:0,mcost:0};
 const add=(k,v)=>t[k]+=v;Object.values(S.eq).forEach(it=>{add(...base(it));it.m.forEach(m=>add(...m))});
 S.tree.forEach(i=>Object.entries(N[i].e).forEach(e=>add(...e)));
 if(S.asc!=null)S.an.forEach(i=>Object.entries(ascNode(i).e).forEach(e=>add(...e)));
@@ -363,7 +367,7 @@ const o=R(4);S.orbs[ORBS[o][0]]++;dropOrb(o);dropMat('scrap',10*(1+(z/12|0)));ga
 log('<span class="r2">Chest opened: '+items+' items, an Orb of '+ORBS[o][1]+', scrap and '+MATS[e]+'.</span>')}
 function refill(){life=mflask=3;pots=[0,0];mana=maxMana()}
 // flasks: drunk automatically, each restores over 2 seconds
-function flasks(dt,t){const M=maxMana();mana=Math.min(M,(mana??M)+(3+M*.05)*dt);
+function flasks(dt,t){const M=maxMana(t);mana=Math.min(M,(mana??M)+(3+M*.05+(t.mreg||0))*dt);
 if(hp<t.max*.55&&life>=1&&pots[0]<=0){life--;pots[0]=2}
 if(mana<M*.3&&mflask>=1&&pots[1]<=0){mflask--;pots[1]=2}
 if(pots[0]>0){const s=Math.min(dt,pots[0]);hp=Math.min(t.max,hp+t.max*.225*s*(mon.pw=='maw'?.5:1));pots[0]-=s}
@@ -380,7 +384,7 @@ function guard(){if(mon.ward>0)return 0;const low=mon.hp<mon.max/2;return mon.pw
 function wound(d){mon.hp-=d;
 if(mon.pw=='unmade'){const at=[.75,.5,.25][mon.step];if(at&&mon.hp<mon.max*at){mon.hp=mon.max*at;mon.step++;mon.ward=3}}
 if(mon.pw=='delver'&&mon.hp<=0&&mon.step<2){mon.step++;mon.hp=mon.max*.33;mon.ward=2;log('The First Delver rises again.')}}
-function powers(dt,t){mon.age+=dt;mon.ward=Math.max(0,mon.ward-dt);if(mon.pw=='tide')mana=Math.max(0,mana-maxMana()*.06*dt);if(mon.pw=='briar')mon.hp=Math.min(mon.max,mon.hp+mon.max*.01*dt)}
+function powers(dt,t){mon.age+=dt;mon.ward=Math.max(0,mon.ward-dt);if(mon.pw=='tide')mana=Math.max(0,mana-maxMana(t)*.06*dt);if(mon.pw=='briar')mon.hp=Math.min(mon.max,mon.hp+mon.max*.01*dt)}
 const hitRate=()=>more('haste')*(S.map&&S.map.mods.includes(6)?1.4:1)*(mon.pw=='furnace'&&mon.hp<mon.max/2?2:1),rage=()=>1+Math.max(0,mon.age-120)*.05,hitForce=()=>rage()*(mon.pw=='ash'?1+mon.age*.05:mon.pw=='twin'&&(mon.age/6|0)%2?2:1);
 const need=l=>Math.round(40*Math.pow(1.22,Math.min(l,40)-1)*Math.pow(1.07,Math.max(0,l-40)));
 function reward(t,z,boss,el){
@@ -396,7 +400,7 @@ if(boss||Math.random()<(el?.35:.04)){const k=Object.keys(ESS)[R(4)];gain(k,boss?
 function step(dt){const t=stats();if(S.map&&S.map.mods.includes(3)){t.regen/=2;t.leech/=2}hp=Math.min(t.max,(hp??t.max)+t.regen*dt);flasks(dt,t);if(travel>0){travel-=dt;if(chest&&travel<=chestAt){openChest();lootAt=null}return}
 powers(dt,t);
 for(const i of loadout()){const u=stats(i);if(S.map&&S.map.mods.includes(3))u.leech/=2;cds[i]=(cds[i]||0)+dt*u.aps*(mon.pw=='frost'?.7:1);
-while(cds[i]>=1&&mon.hp>0){cds[i]--;const c=cost(i),paid=mana>=c;if(paid)mana-=c;const d=u.hit*(paid?1:.4)*(Math.random()*100<u.crit?1.5+u.critm/100:1)*guard();wound(d);hitFx(d,i);hp=Math.min(t.max,hp+Math.min(d,mon.max)*u.leech/100)}}
+while(cds[i]>=1&&mon.hp>0){cds[i]--;const c=cost(i,u),paid=mana>=c;if(paid)mana-=c;const d=u.hit*(paid?1:.4)*(Math.random()*100<u.crit?1.5+u.critm/100:1)*guard();wound(d);hitFx(d,i);hp=Math.min(t.max,hp+Math.min(d,mon.max)*u.leech/100)}}
 if(mon.hp<=0){const m=V[0];lootAt=m?{x:m.x,y:m.y,fell:1}:{x:hx+60,y:hy};deathFx();kill(t);lootAt=null;cds={};return}
 mcd+=dt*hitRate();if(mcd>=1){mcd=0;hurt=1;hp-=mon.dmg*hitForce()*100/(100+t.arm*100/(30+lvl()*10))*(1-t.dr/100)}
 if(hp<=0){if(S.map){if(S.map.g!=null){log(GUARD[S.map.g][0]+' has slain you. Your sigils are spent.');S.gw=10}else{log('You died. The tier '+S.map.t+' map is lost.');S.cap=Math.max(1,S.map.t-1);S.wins=0}S.map=null;if(S.run)nextMap()}else{log('You died on depth '+S.z+'. Gear up, then try again.');S.z=Math.max(1,S.z-1);S.push=false}S.kills=0;hp=t.max;refill();D=null;spawn();dirty=true}}
@@ -494,7 +498,7 @@ function treePath(k){if(k==null||S.tree.includes(k)||S.cls==null)return[];const 
 let held=new Set(),heldKey='';const near=i=>{const k=S.tree.length+':'+S.tree[S.tree.length-1];if(k!=heldKey){heldKey=k;held=new Set(S.tree)}return ADJ[i].some(j=>held.has(j))};
 const desc=n=>n.n+': '+Object.entries(n.e).map(([k,v])=>MODS[k][0].replace('#',v).replace('+-','-')+(k=='find'&&!S.cleared?' (after the campaign)':'')).join(', ');
 const PAD=globalThis.matchMedia?.('(pointer:fine)').matches?260:0;
-const HUE={flat:['#ff8a3a','Hit damage'],inc:['#ff4d5e','Damage'],more:['#ff4d5e'],spd:['#4fe07a','Attack speed'],aspd:['#4fe07a'],crit:['#ffe14a','Critical hits'],critm:['#ffe14a'],life:['#ff6fb5','Life'],maxp:['#ff6fb5'],arm:['#5b8cff','Defence'],dr:['#5b8cff'],regen:['#38e0d0','Healing'],leech:['#38e0d0'],charge:['#38e0d0'],find:['#c07aff','Item rarity'],ms:['#7fd8ff','Movement']};
+const HUE={flat:['#ff8a3a','Hit damage'],inc:['#ff4d5e','Damage'],more:['#ff4d5e'],spd:['#4fe07a','Attack speed'],aspd:['#4fe07a'],crit:['#ffe14a','Critical hits'],critm:['#ffe14a'],life:['#ff6fb5','Life'],maxp:['#ff6fb5'],arm:['#5b8cff','Defence'],dr:['#5b8cff'],regen:['#38e0d0','Healing'],leech:['#38e0d0'],charge:['#38e0d0'],find:['#c07aff','Item rarity'],ms:['#7fd8ff','Movement'],mana:['#5d8cff','Mana'],manap:['#5d8cff','Mana'],mreg:['#38e0d0','Mana regeneration'],mcost:['#5d8cff','Mana efficiency']};
 const hues=n=>Object.keys(n.e).filter(k=>n.e[k]>0).map(k=>(HUE[k]||HUE.inc)[0]),hue=n=>hues(n)[0]||'#ecc57e';
 // the glow, faint rings, halos and gems behind any tree. nodes: {x,y,size}; cols(n) gives its colours
 function treeArt(nodes,cols,cx,cy,R_,rings,big,k=1){const main=n=>cols(n)[0]||'#ecc57e';let h='<defs>'+[['tg1','#ff9a4a',.4],['tg2','#6a7bff',.22],...[...new Set(nodes.map(main))].map(c=>['h'+c.slice(1),c,.55])].map(([id,c,o])=>`<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')+`</defs><g class="dec"><circle cx="${cx}" cy="${cy}" r="${R_}" style="fill:url(#tg2)"/><circle cx="${cx}" cy="${cy+R_*.03}" r="${R_*.45}" style="fill:url(#tg1)"/>`;
@@ -505,8 +509,8 @@ const KEY_=()=>'<div class="row key">'+Object.values(HUE).filter(h=>h[1]).map(h=
 let ART={};const WIDE_K=2000/1120,boxOf=()=>tab=='Atlas'?[160,1120]:[600,2000];
 let twTab='',peekA=null,peekT=null,peek,sure=false,zoom=2.8,azoom=1,sugT=null,sugB=null;
 // damage you can keep up: skills that outspend mana fall back to 40% hits
-const measure=i=>{const u=stats(i);return[u.dps,cost(i)*u.aps]};
-const sustain=list=>{const dps=list.reduce((a,v)=>a+v[0],0),use=list.reduce((a,v)=>a+v[1],0);return dps*(.4+.6*Math.min(1,(3+maxMana()*.09)/(use||1)))};
+const measure=i=>{const u=stats(i);return[u.dps,cost(i,u)*u.aps]};
+const sustain=list=>{const dps=list.reduce((a,v)=>a+v[0],0),use=list.reduce((a,v)=>a+v[1],0),t=stats(),M=maxMana(t);return dps*(.4+.6*Math.min(1,(3+M*.09+(t.mreg||0))/(use||1)))};
 const rating=()=>{const v=loadout().map(measure);return sustain(v)+.05*v.reduce((a,x)=>a+x[0],0)};
 const now_=()=>sustain(loadout().map(measure));
 const sturdy=()=>gearScore()/(1+stats().ms/250);
