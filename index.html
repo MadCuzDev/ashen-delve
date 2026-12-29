@@ -248,7 +248,9 @@ for(let i=0;i<48;i++){const at=i%8,w=WIDE[side(i)];if(at<7)cluster(B[i],at%2?898
 // mana branches hang inward from the outer ring; appended so existing save indices stay valid
 const MANA_RING=N.map((n,i)=>n.n.startsWith('Outer Reach')?i:-1).filter(i=>i>=0);
 [0,1,2,3,4,5].forEach(a=>{const from=MANA_RING[a*8+4],p=N[from],deg=Math.atan2(p.y-400,p.x-400)*180/Math.PI;let last=from;
-[[740,'Mana Spring','mreg3','A steady flow feeds your spells.',6],[700,'Clear Channel','mcost4','Each spell asks for less.',6],[660,'Deep Well','mana35 manap15 mreg10 mregp20 mcost15','A deeper reserve and a stronger current.',11]].forEach(([r,name,e,lore,size])=>{const n=node(deg,r,e,name+' '+(a+1),lore,size);E.push([last,n]);last=n})});
+[[740,'Mana Spring','mreg3','A steady flow feeds your spells.',6],[700,'Clear Channel','mcost4','Each spell asks for less.',6],[660,'Deep Well','mana40 manap20 mreg15 mregp25 mcost20','A deeper reserve and a stronger current.',11]].forEach(([r,name,e,lore,size])=>{const n=node(deg,r,e,name+' '+(a+1),lore,size);E.push([last,n]);last=n})});
+// small wells beside each class start; appended so every existing save index stays valid
+CL.forEach((c,a)=>{const g=a*60-90,n=node(g+18,105,'mana20 mreg10','Deep Well Start '+(a+1),'A small well beside the class start.',6);E.push([a,n])});
 function mod(it,want,pow){const k=Object.keys(MODS).filter(k=>MODS[k][1]&&(k!='find'||S.cleared)&&(k!='ms'||it.s=='Boots')&&!it.m.some(m=>m[0]==k)),p=want&&k.includes(want)?want:k[R(k.length)],[,b,g]=MODS[p];it.m.push([p,Math.max(1,Math.round((b+g*it.l)*(1+tier(it.l)*.15)*(pow||.6+Math.random()*.7)))])}
 function roll(it,r){const oldR=it.r;it.r=r;it.m=[];const n=r==0?0:r==1?1+R(2):3+R(tier(it.l)>2?2:3)+(tier(it.l)>2);for(let i=0;i<n;i++)mod(it);ensureForge(it,oldR)}
 function make(l,boost){const s=Object.keys(SLOTS)[R(7)],x=Math.random()/boost,it={s,l,id:Date.now()+Math.random()};roll(it,x<Math.min(.4,.05+l*.008)?2:x<Math.min(.85,.35+l*.012)||hasAt('gild')?1:0);return it}
