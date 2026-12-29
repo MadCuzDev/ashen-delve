@@ -422,12 +422,12 @@ else if(++S.kills>=10){S.kills=0;if(S.push&&S.z<60){S.z++;S.best=Math.max(S.best
 const floor_=floorId;spawn();travel+=boss?AFTER:floorId!=floor_?LINGER:0}
 const modText=(k,v)=>MODS[k][0].replace('#',v)+(k=='find'&&!S.cleared?' (after the campaign)':'');
 function characterPanel(){
- const t=stats(),M=maxMana(t),name=String(S.name).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),line=(label,value)=>`<div class="row" style="justify-content:space-between"><span class="d">${label}</span><b>${value}</b></div>`;
+ const t=stats(),M=maxMana(t),bossManaUse=loadout().reduce((sum,i)=>{const u=stats(i);return sum+cost(i,u)*u.aps},0),name=String(S.name).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),line=(label,value)=>`<div class="row" style="justify-content:space-between"><span class="d">${label}</span><b>${value}</b></div>`;
  const group=(title,rows)=>`<h2>${title}</h2><div class="item">${rows.map(([label,value])=>line(label,value)).join('')}</div>`;
  return `<h2>Character</h2><div class="d">${name} · ${CL[S.cls][0]} · Level ${S.lv} · XP ${fmt(S.xp||0)} / ${fmt(need(S.lv))}</div>`+
   group('Combat',[['Current skill',SKILLS[S.skill][0]],['Hit damage',fmt(t.hit)],['Attack speed',t.aps.toFixed(2)+' / sec'],['Critical chance',fmt(t.crit)+'%'],['Critical damage',fmt(t.critm)+'%'],['DPS',fmt(t.dps)],['Loadout DPS',fmt(total())]])+
   group('Defence and utility',[['Life',fmt(hp??t.max)+' / '+fmt(t.max)],['Life regeneration',fmt(t.regen)+' / sec'],['Life leech',fmt(t.leech)+'%'],['Armour',fmt(t.arm)],['Damage reduction',fmt(t.dr)+'%'],['Item rarity',fmt(t.find)+'%'],['Movement speed',fmt(t.ms)+'%'],['Flask charge',fmt(t.charge)+'%']])+
-  group('Mana',[['Mana',fmt(mana??M)+' / '+fmt(M)],['Mana regeneration',((3+M*.05+t.mreg)*(1+(t.mregp||0)/100)).toFixed(1)+' / sec'],['Skill mana cost',fmt(cost(S.skill,t))]])+
+  group('Mana',[['Mana',fmt(mana??M)+' / '+fmt(M)],['Mana regeneration',((3+M*.05+t.mreg)*(1+(t.mregp||0)/100)).toFixed(1)+' / sec'],['Skill mana cost',fmt(cost(S.skill,t))],['Estimated mana cost (boss)',bossManaUse.toFixed(1)+' / sec']])+
   `<h2>Modifiers</h2><div class="item">${Object.keys(MODS).map(k=>modText(k,t[k])).join('<br>')}</div>`;
 }
 function itemHTML(it,a){ensureForge(it);const[k,v]=base(it);return`<div class="item ${sel==it.id?'on':''}"><b class="r${it.r}">${it.nm||(['','Fine ','Rare ','Exalted '][it.r]??'Exalted ')+TIER[tier(it.l)]+' '+SLOTS[it.s]}${it.q?' +'+it.q+'%':''}</b> <span class="d">${it.s}, item level ${it.l} · Forging potential ${it.fp} / ${it.fpm}</span><br><span class="d">${modText(k,v)}</span>${it.m.map(m=>'<br>'+modText(...m)).join('')}<div class="row">${a}</div></div>`}
