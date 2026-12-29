@@ -313,7 +313,7 @@ const GUARD=[['The Ashmother','All fires return to her','ash',3,12,6],['The Twin
 const POWER_TEXT={tide:'Drains your mana',briar:'Heals 1% of its life each second',judge:'Takes half damage above half life',furnace:'Attacks twice as fast below half life',mirage:'One hit in four passes through it',unmade:'Turns untouchable for 3 seconds, three times',frost:'You attack 30% slower',maw:'Life flasks heal half as much',ash:'Hits 5% harder every second',twin:'Changes every 6 seconds: armoured, then deadly',delver:'Rises again twice, with a third of its life'};
 const NEED=6,realm=()=>S.map?S.map.r??(S.map.t-1)%8:act(),mobOf=()=>{const a=REALM[realm()][1];return a[R(a.length)]};
 // ---- atlas: a web of 6 regions. Every node pays out more in maps and makes the maps themselves harder
-const BON={qty:'#% more items',rar:'+#% item rarity in maps',orb:'#% more orbs',mat:'#% more materials',up:'higher tier maps drop #% more often',same:'+#% chance for a map of the same tier',elite:'#% more vicious monsters',amb:'+#% chance a pack has reinforcements',chest:'#% more items in chests',bl:'+#% chance bosses drop extra loot',sig:'guardian sigils drop #% more often',
+const BON={qty:'#% more items',rar:'+#% item rarity in maps',orb:'#% more orbs',mat:'#% more materials',up:'higher tier maps drop #% more often',same:'+#% chance for a map of the same tier',elite:'#% more vicious monsters',amb:'+#% chance a pack has reinforcements',chest:'#% more items in chests',bl:'+#% chance bosses drop extra loot',sig:'guardian sigils drop #% more often',xp:'#% increased experience gain',
 gild:'Normal items in maps become magic',trans:'Extra orbs can be of any kind',nem:'Vicious monsters always drop an item',noback:'Maps of the same tier stop dropping until you reach the top tier you can hold',thrones:'Every map holds a second boss'};
 const PEN={life:'+#% monster life',dmg:'+#% monster damage',count:'#% more monsters',boss:'bosses have +#% life and damage',haste:'monsters attack #% faster'};
 BON.loot='+#% loot';
@@ -343,10 +343,14 @@ trunks.push(T)});
 [[3,'Crossing'],[7,'Far Crossing']].forEach(([at,nm])=>trunks.forEach((T,a)=>{const o=trunks[(a+1)%6],A=ATLAS[a],B=ATLAS[(a+1)%6];let prev=T[at];for(let i=0;i<2;i++){const n=put(a*60-90+(at==3?15+i*15:20+i*20),66+at*44+(at==3?8+i*6:-14),nm,(i?B:A)[2],(i?B:A)[4],9,'#b9aedb');tie(prev,n);prev=n}tie(prev,o[at]);farX.push(prev)}));
 // past the far crossings lie the map modifiers, one or two in each gap between regions
 const gaps=[[0],[1,5],[2],[3],[4,7],[6]],col='#ff6af0';gaps.forEach((list,a)=>{const d=a*60-60,B=farX[6+a],hub=put(d,412,'Omen path','qty4','life4',8,col);tie(B-1,hub);tie(B,hub);
-list.forEach((m,j)=>{const n=put(d+(list.length>1?(j?6:-6):0),472,MM[m][0],'loot'+MM[m][5],modKey(m)+'1',15,col);AN[n].omen=true;tie(hub,n)})})}
+list.forEach((m,j)=>{const n=put(d+(list.length>1?(j?6:-6):0),472,MM[m][0],'loot'+MM[m][5],modKey(m)+'1',15,col);AN[n].omen=true;tie(hub,n)})})
+// outer XP branches extend the Atlas; appended so existing save indices stay valid
+ATLAS.forEach((region,a)=>{const d=a*60-90,far=AN.findIndex(n=>n.n===region[9][0]),key=AN.findIndex(n=>n.n===region[10][0]);let n=put(d-8,540,'XP Gain '+region[0]+' I','xp10','',8,'#7fd8ff');tie(far,n);n=put(d+8,540,'XP Gain '+region[0]+' II','xp20','',14,'#7fd8ff');tie(key,n)});
+}
 const AJ=AN.map(()=>[]);AE.forEach(([a,b])=>{AJ[a].push(b);AJ[b].push(a)});
 const atSum=(list=S.atlas)=>list.reduce((t,k)=>{const n=AN[k];for(const o of[n.g,n.b])for(const a in o)t[a]=(t[a]||0)+o[a];return t},{});
 const atText=(t,from)=>Object.entries(from).filter(([k])=>t[k]).map(([k,x])=>x.replace('#',t[k])).join(', ');
+const xpGain=()=>1+((S.map?(S.map.at&&S.map.at.xp)||0:(atSum().xp||0))/100);
 // shortest untaken path from what you hold to a node
 function atPath(k){if(!k||S.atlas.includes(k))return[];const prev=new Map([0,...S.atlas].map(i=>[i,null])),q=[...prev.keys()];for(const a of q){if(a==k)break;for(const b of AJ[a])if(!prev.has(b)){prev.set(b,a);q.push(b)}}const out=[];for(let c=k;prev.get(c)!=null;c=prev.get(c))out.unshift(c);return out}
 // One Atlas point for each completed map; no tier, realm or guardian bonuses.
@@ -424,7 +428,7 @@ function powers(dt,t){mon.age+=dt;mon.ward=Math.max(0,mon.ward-dt);if(mon.pw=='t
 const hitRate=()=>more('haste')*(S.map&&S.map.mods.includes(6)?1.4:1)*(mon.pw=='furnace'&&mon.hp<mon.max/2?2:1),rage=()=>1+Math.max(0,mon.age-120)*.05,hitForce=()=>rage()*(mon.pw=='ash'?1+mon.age*.05:mon.pw=='twin'&&(mon.age/6|0)%2?2:1);
 const need=l=>Math.round(40*Math.pow(1.22,Math.min(l,40)-1)*Math.pow(1.07,Math.max(0,l-40)));
 function reward(t,z,boss,el){
-S.xp+=Math.round(6*Math.pow(1.12,z-1)*(boss?6:el?2.5:1));
+S.xp+=Math.round(6*Math.pow(1.12,z-1)*(boss?6:el?2.5:1)*xpGain());
 let leveled=false;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;leveled=true;log('Level '+S.lv+'. You gained a passive point'+(S.lv%10==0?' and an Ascendancy point':'')+'.');SKILLS.forEach(k=>k[7]==S.lv&&log('New skill unlocked: '+k[0]+'.'));if(SLOT_LV.includes(S.lv))log('Your skills gained a support slot.');dirty=true}if(leveled)autoTreePoints();
 const boost=(1+t.find/100)*(boss?4:el?2:1);
 if(boss||Math.random()<.18*(el?3:1)){const it=make(z+(boss?3:el?1:0),boost);
@@ -532,11 +536,11 @@ h+=`<div class="row">${btn('new',sure?'Click again to erase everything':'Start a
 if(tab=='Atlas'){h='<h2>Atlas</h2>';
 if(!S.cleared)h+='<p class="d">Defeat The Unmade God at the end of act 6 to open the Atlas.</p>';else{
 const left=atFree(),n=peekT!=null?AN[peekT]:null,path=n?atPath(peekT):[],has=new Set([0,...S.atlas]),way_=new Set(path),sum=atSum();
-h+=`<div>${left} points to spend, ${atPts()} earned.</div><div class="d">Earn 1 Atlas point for each completed map. Changes apply to the next map you open.</div><div class="item" style="min-height:112px">${n?`<b style="color:${n.col}">${n.n}</b>${n.key?' <span class="d">keystone</span>':n.omen?' <span class="d">map modifier</span>':''} <span class="d">${has.has(peekT)?peekT?'(taken)':'':path.length<=left?path.length>1?'(tap again to take this and the '+(path.length-1)+' before it)':'(tap again to take)':'(needs '+path.length+' points)'}</span><br>${peekT?`<span style="color:#b6e36a">${atText(n.g,BON)}</span><br><span style="color:#ff7a6a">${atText(n.b,PEN)}</span>`:'<span class="d">Every path starts here.</span>'}`:'Tap a node to read it, tap again to take it. Tap a far node to see the way there. The largest nodes are keystones that change the rules of your maps, and the pink ones are map modifiers: more danger for more loot.'}</div><div class="row">${btn('zoom','Zoom '+(zoom>1?'out':'in'))}${btn('autoatlas','Auto-allocate Atlas points: '+(S.autoAtlas?'on':'off'),S.autoAtlas)}${btn('atfree','Refund all points',0,!S.atlas.length)}</div><div class="d">Auto-allocation greedily takes reachable paths with the best loot-to-risk value.</div><div id="tw"><svg viewBox="-160 -160 1120 1120" style="width:${zoom*100}%">`+(ART.atlas??=treeArt(AN,v=>[v.col],400,400,580,[66,110,198,286,374,440,502],12))+
+h+=`<div>${left} points to spend, ${atPts()} earned.</div><div class="d">Earn 1 Atlas point for each completed map. Changes apply to the next map you open.</div><div class="item" style="min-height:112px">${n?`<b style="color:${n.col}">${n.n}</b>${n.key?' <span class="d">keystone</span>':n.omen?' <span class="d">map modifier</span>':''} <span class="d">${has.has(peekT)?peekT?'(taken)':'':path.length<=left?path.length>1?'(tap again to take this and the '+(path.length-1)+' before it)':'(tap again to take)':'(needs '+path.length+' points)'}</span><br>${peekT?`<span style="color:#b6e36a">${atText(n.g,BON)}</span><br><span style="color:#ff7a6a">${atText(n.b,PEN)}</span>`:'<span class="d">Every path starts here.</span>'}`:'Tap a node to read it, tap again to take it. Tap a far node to see the way there. The largest nodes are keystones that change the rules of your maps, and the pink ones are map modifiers: more danger for more loot. Blue XP nodes increase experience gain.'}</div><div class="row">${btn('zoom','Zoom '+(zoom>1?'out':'in'))}${btn('autoatlas','Auto-allocate Atlas points: '+(S.autoAtlas?'on':'off'),S.autoAtlas)}${btn('atfree','Refund all points',0,!S.atlas.length)}</div><div class="d">Auto-allocation greedily takes reachable paths with the best loot-to-risk value.</div><div id="tw"><svg viewBox="-220 -220 1240 1240" style="width:${zoom*treeScale()*100}%">`+(ART.atlas??=treeArt(AN,v=>[v.col],400,400,600,[66,110,198,286,374,440,502,540],12))+
 AE.map(([a,b])=>`<line x1="${AN[a].x}" y1="${AN[a].y}" x2="${AN[b].x}" y2="${AN[b].y}" class="${has.has(a)&&has.has(b)?'t':(way_.has(a)||has.has(a))&&way_.has(b)||(way_.has(b)||has.has(b))&&way_.has(a)?'w':''}" style="--c:${AN[b].col}"/>`).join('')+
 AN.map((v,k)=>`<circle data-a="at:${k}" cx="${v.x}" cy="${v.y}" r="${v.size}" class="p ${has.has(k)?'a':left>0&&AJ[k].some(i=>has.has(i))?'c':''}" style="--c:${v.col}${k==peekT?';stroke:#fff;stroke-width:4':''}"><title>${v.n}</title></circle>`).join('')+
 AN.map((v,k)=>v.size>12&&k?`<text x="${v.x}" y="${v.y+(v.y<400?-v.size-5:v.size+15)}" text-anchor="middle" font-size="12" fill="${v.col}" style="pointer-events:none;paint-order:stroke;stroke:#0e0b16;stroke-width:4px">${v.n}</text>`:'').join('')+
-ATLAS.map((b,i)=>{const q=(i*60-90)*Math.PI/180;return`<text x="${400+Math.cos(q)*532}" y="${406+Math.sin(q)*532}" text-anchor="middle" font-size="24" fill="${b[1]}">${b[0]}</text>`}).join('')+
+ATLAS.map((b,i)=>{const q=(i*60-90)*Math.PI/180;return`<text x="${400+Math.cos(q)*580}" y="${406+Math.sin(q)*580}" text-anchor="middle" font-size="24" fill="${b[1]}">${b[0]}</text>`}).join('')+
 `</svg></div><p><span style="color:#b6e36a">${atText(sum,BON)||'No Atlas bonuses yet.'}</span><br><span style="color:#ff7a6a">${atText(sum,PEN)}</span></p>`}}
 if(tab=='World'){h='<h2>Campaign</h2>'+ACTS.map((a,i)=>`<div class="row">${btn('act:'+i,'Act '+(i+1)+': '+a[0],!S.map&&act()==i,S.best<i*10+1)}<span class="d">${S.best>i*10+10||(i==5&&S.cleared)?'cleared':'boss: '+a[1]}</span></div>`).join('')+'<h2>Endgame</h2>';
 if(!S.cleared)h+='<p class="d">Defeat The Unmade God at the end of act 6 to open the endgame: 30 map tiers, 8 realms and 3 guardians.</p>';else{const g=stage(),busy=!!S.map;
@@ -564,7 +568,7 @@ rings.forEach((r,i)=>h+=`<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:none
 nodes.forEach((n,i)=>{const all=cols(n),c=main(n),b=n.size>=big;h+=`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.size*(b?3.2:2.3)}" style="fill:url(#h${c.slice(1)})"/>`;
 if(b)for(let j=0;j<8;j++){const q=j*.7854+i,r=n.size+7*k;h+=`<circle cx="${(n.x+Math.cos(q)*r).toFixed(1)}" cy="${(n.y+Math.sin(q)*r).toFixed(1)}" r="${(j%2?1.8:2.7)*k}" style="fill:${j%2?'#fff3cf':all[(j>>1)%all.length]||c}"/>`}});return h+'</g>'}
 const KEY_=()=>'<div class="row key">'+Object.values(TREE_STYLE).map(h=>`<span style="--c:${h[0]}">${h[1]}</span>`).join('')+'</div>';
-let ART={};const WIDE_K=2000/1120,boxOf=()=>tab=='Atlas'?[160,1120]:[600,2000];
+let ART={};const WIDE_K=2000/1120,ATLAS_WIDE_K=1.3,boxOf=()=>tab=='Atlas'?[220,1240]:[600,2000],treeScale=()=>tab=='Tree'?WIDE_K:tab=='Atlas'?ATLAS_WIDE_K:1;
 let twTab='',peekA=null,peekT=null,peek,sure=false,zoom=2.8,azoom=1,sugT=null,sugB=null;
 function sugMode(){if(typeof S.sugBal=='boolean')return S.sugBal?'survival':'damage';return['damage','survival','balanced'].includes(S.sugBal)?S.sugBal:'balanced'}
 function sugName(mode=sugMode()){return({damage:'damage only',survival:'damage and survival',balanced:'balanced'})[mode]||'balanced'}
@@ -664,7 +668,7 @@ const pct=(a,b)=>(b>=a?'+':'')+Math.round((b/(a||1)-1)*100)+'%';
 const treeBox=e=>e.target.closest?.('#tw,#aw');
 document.addEventListener('wheel',e=>{const box=treeBox(e);if(!box||e.shiftKey||!e.deltaY)return;e.preventDefault();const asc=box.id=='aw',was=asc?azoom:zoom,now=Math.max(.5,Math.min(5,was*Math.exp(-Math.max(-150,Math.min(150,e.deltaY*(e.deltaMode?33:1)))*(e.ctrlKey?.01:.0016))));
 if(now==was)return;const el=box.firstElementChild,a=el.getBoundingClientRect(),fx=(e.clientX-a.left-PAD)/(a.width-PAD*2),fy=(e.clientY-a.top-PAD)/(a.height-PAD*2);
-if(asc){azoom=now;el.style.width=`calc(min(100%,520px)*${now})`}else{zoom=now;el.style.width=now*(tab=='Tree'?WIDE_K:1)*100+'%';const b=document.querySelector('[data-a=zoom]');if(b)b.textContent='Zoom '+(now>1?'out':'in')}
+if(asc){azoom=now;el.style.width=`calc(min(100%,520px)*${now})`}else{zoom=now;el.style.width=now*treeScale()*100+'%';const b=document.querySelector('[data-a=zoom]');if(b)b.textContent='Zoom '+(now>1?'out':'in')}
 const b=el.getBoundingClientRect();box.scrollLeft+=b.left+PAD+fx*(b.width-PAD*2)-e.clientX;box.scrollTop+=b.top+PAD+fy*(b.height-PAD*2)-e.clientY},{passive:false});
 let grab=null,dragged=false;
 document.addEventListener('pointerdown',e=>{dragged=false;const box=e.pointerType=='mouse'&&e.button==0&&treeBox(e);if(box)grab={box,x:e.clientX,y:e.clientY,l:box.scrollLeft,t:box.scrollTop}});
