@@ -580,7 +580,7 @@ function gearScore(){const t=stats(),q=lasts(t);return now_()*q/(q+12)*(1+t.ms/2
 function autoEquip(){let changed=0;for(const slot in SLOTS){const old=S.eq[slot];let best=null,top=old?gearScore()*1.01:-1;
 for(const it of S.bag){if(it.s!=slot)continue;S.eq[slot]=it;const v=gearScore();if(v>top){top=v;best=it}}
 if(old)S.eq[slot]=old;else delete S.eq[slot];
-if(best){S.bag=S.bag.filter(i=>i!=best);if(old)S.bag.unshift(old);S.eq[slot]=best;changed++;log('Equipped a better '+slot.toLowerCase()+'.')}}
+if(best){S.bag=S.bag.filter(i=>i!=best);if(old){S.bag.unshift(old);if(old.id==sel)sel=best.id}S.eq[slot]=best;changed++;log('Equipped a better '+slot.toLowerCase()+'.')}}
 if(S.bag.length>30)salvage(S.bag.pop());if(changed)dirty=true;return changed}
 let lootSeen;
 // keeps upgrades, the item on the forge and anything you have crafted
