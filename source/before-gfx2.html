@@ -141,15 +141,17 @@ CL.forEach((c,a)=>{const g=a*60-90,[,x,y]=ARM[a];let last=KEYS[a];const ring=[];
 for(let i=1;i<8;i++){const n=node(g+i*7.5,366,i%2?x:y,'Outer '+ARM[a][0]+' '+i,'The long road between '+c[0]+' and '+CL[(a+1)%6][0]+'.',7);E.push([last,n]);ring.push(last=n)}E.push([last,KEYS[(a+1)%6]]);
 [1,3,5].forEach((at,j)=>{const[name,small,big,lore]=OUT[a*3+j];let from=ring[at];
 for(let i=0;i<5;i++){const n=node(g+(at+1)*7.5,400+i*33,i==4?big:small,i==4?name:name+' training',i==4?lore:'Leads to '+name+'.',i==4?12:6);E.push([from,n]);from=n}})});
-const fresh=()=>({lv:1,xp:0,z:1,best:1,kills:0,push:true,skill:0,auto:true,ar:1,active:null,links:{},tree:[],name:'',cls:null,tv:2,cleared:false,maps:{},map:null,atlas:[],ap:0,run:true,cap:999,wins:0,atv:2,sugBal:true,autoTree:false,td:[],rr:{},sg:[0,0,0],gk:[0,0,0],ga:true,gw:0,dest:null,gift:false,top:1,mat:{scrap:0,ember:0,blood:0,wind:0,fang:0},asc:null,an:[],av:2,eq:{},bag:[],orbs:{kindle:3,flux:2,crown:1,turmoil:0,zenith:0,ash:1},filter:0,time:Date.now()});
+const fresh=()=>({lv:1,xp:0,z:1,best:1,kills:0,push:true,skill:0,auto:true,ar:1,active:null,links:{},tree:[],name:'',cls:null,tv:2,cleared:false,maps:{},map:null,atlas:[],ap:0,run:true,cap:999,wins:0,atv:3,sugBal:true,autoTree:false,autoAtlas:false,rr:{},sg:[0,0,0],gk:[0,0,0],ga:true,gw:0,dest:null,gift:false,top:1,mat:{scrap:0,ember:0,blood:0,wind:0,fang:0},asc:null,an:[],av:2,eq:{},bag:[],orbs:{kindle:3,flux:2,crown:1,turmoil:0,zenith:0,ash:1},filter:0,time:Date.now()});
 let S=fresh(),tab='Gear',sel=null,mon,hp,cds={},mcd=0,dirty=true,logs=[];
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){S={...S,...s};if(s.tv!=2){S.tv=2;if(S.cls!=null)S.tree=[S.cls]}}}catch(e){}
 if(S.sups){S.links={[S.skill]:S.sups};delete S.sups}
 try{if(JSON.parse(localStorage.getItem(KEY))?.av!=2)S.an=[]}catch(e){}
 S.z=Math.min(60,S.z);S.best=Math.min(60,S.best);
 // saves from the first Atlas: refund its points, and credit the tiers already beaten
-let atlasNews=false;
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.atv!=2){atlasNews=!!o.cleared;S.atlas=[];S.td=[];for(let t=1;t<(o.top||1);t++)S.td.push(t);if(S.cap>=16)S.cap=999}}catch(e){}
+let atlasNews=false,oldAtlas=null;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){oldAtlas=o;if(o.atv<2||o.atv==null){atlasNews=!!o.cleared;S.atlas=[];S.td=[];for(let t=1;t<(o.top||1);t++)S.td.push(t);if(S.cap>=16)S.cap=999}}}catch(e){}
+// Convert the old multi-source rewards once; subsequent maps award one point each.
+if(oldAtlas&&oldAtlas.atv!=3){const oldPoints=Math.min(30,S.ap||0)+(S.td||[]).filter(t=>t<=30).length+Object.values(S.rr||{}).reduce((a,v)=>a+[1,10,20].filter(t=>v>=t).length,0)+(S.gk||[]).reduce((a,n)=>a+(n?3:0),0);S.ap=oldPoints;S.atv=3;delete S.td;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(S.cls==null)S.tree=[];
 const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON=['M13 4l7 7-3 3-7-7zM12 12l-8 8','M4 20L18 6M20 4l-2 6-4-4zM4 10l8-6M12 20l8-8','M13 3c1 5 6 6 6 11a7 7 0 01-14 0c0-3 2-4 3-7 1 2 2 2 2 3 2-2 2-4 3-7z','M4 20L19 5M13 4h7v7M4 13l5-1M11 20l1-5','M12 12a2 2 0 014 0 4 4 0 01-8 0 6 6 0 0112 0 8 8 0 01-16 0','M12 2v20M3 7l18 10M21 7L3 17M9 3l3 3 3-3M9 21l3-3 3 3','M14 2L5 13h6l-2 9 10-13h-6z','M2 20h20M12 20l-2-6 4-3-3-7M6 20l1-4M18 20l-2-5','M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6zM2 12h3M19 12h3M12 2v3M12 19v3'].map(svg);
@@ -285,16 +287,23 @@ const atSum=(list=S.atlas)=>list.reduce((t,k)=>{const n=AN[k];for(const o of[n.g
 const atText=(t,from)=>Object.entries(from).filter(([k])=>t[k]).map(([k,x])=>x.replace('#',t[k])).join(', ');
 // shortest untaken path from what you hold to a node
 function atPath(k){if(!k||S.atlas.includes(k))return[];const prev=new Map([0,...S.atlas].map(i=>[i,null])),q=[...prev.keys()];for(const a of q){if(a==k)break;for(const b of AJ[a])if(!prev.has(b)){prev.set(b,a);q.push(b)}}const out=[];for(let c=k;prev.get(c)!=null;c=prev.get(c))out.unshift(c);return out}
-// points: 30 for maps, one per new tier, three per realm, three per guardian
-const STARS=[1,10,20],stars=r=>STARS.filter(t=>(S.rr[r]||0)>=t).length;
-const atPts=()=>Math.min(30,S.ap)+S.td.filter(t=>t<=30).length+REALM.reduce((a,_,r)=>a+stars(r),0)+S.gk.reduce((a,n)=>a+(n?3:0),0),atFree=()=>atPts()-S.atlas.length;
+// One Atlas point for each completed map; no tier, realm or guardian bonuses.
+const atPts=()=>S.ap||0,atFree=()=>atPts()-S.atlas.length;
+const atValue=n=>{let score=0;for(const[k,v]of Object.entries(n.g))score+=v;for(const[k,v]of Object.entries(n.b))score-=v*2;return score-(n.omen?50:0)};
+function autoAtlasPoints(){if(!S.autoAtlas||!S.cleared||atFree()<=0)return;const before=S.atlas.length;let tree=[...S.atlas],pts=atFree();
+while(pts>0){const prev=new Map([[0,null],...tree.map(i=>[i,null])]),queue=[...prev.keys()];let best=null;
+for(let q=0;q<queue.length;q++)for(const n of AJ[queue[q]])if(!prev.has(n)){prev.set(n,queue[q]);queue.push(n);
+const path=[];for(let c=n;prev.get(c)!=null;c=prev.get(c))path.unshift(c);if(path.length>Math.min(pts,10))continue;
+const value=path.reduce((a,i)=>a+atValue(AN[i]),0)/path.length;if(!best||value>best.value)best={path,value}}
+if(!best)break;tree=tree.concat(best.path);pts-=best.path.length}
+S.atlas=tree;const added=S.atlas.length-before;if(added){dirty=true;log('Auto-allocated '+added+' Atlas point'+(added==1?'':'s')+'.')}}
 // the highest tier that can drop: each guardian opens ten more, and the last one removes the limit
 const stage=()=>S.gk[0]?S.gk[1]?S.gk[2]?3:2:1:0,topTier=()=>Math.max(S.top,[10,20,30,1e6][stage()]);
 const hasAt=k=>!!(S.map&&S.map.at&&S.map.at[k]);
 const more=k=>1+((S.map&&S.map.at&&S.map.at[k])||0)/100,maps=()=>Object.values(S.maps).reduce((a,n)=>a+(n||0),0);
-// a random realm, leaning towards ones that still owe you a point, unless you chose one
-function pickRealm(t){if(S.dest!=null)return S.dest;const due=REALM.map((_,r)=>r).filter(r=>{const n=stars(r);return n<3&&t>=STARS[n]});return due.length&&Math.random()<.6?due[R(due.length)]:R(8)}
-function openMap(t){if(S.maps[t]>0)S.maps[t]--;const at=atSum();S.map={t,mods:omens(at),at,left:0,r:pickRealm(t)};S.map.left=Math.round((20+Math.min(30,t))*mmv(4)*more('count'))+bossCount();S.kills=0;D=null;hp=undefined}
+// a random realm, unless the player chose one
+function pickRealm(){return S.dest!=null?S.dest:R(8)}
+function openMap(t){if(S.maps[t]>0)S.maps[t]--;const at=atSum();S.map={t,mods:omens(at),at,left:0,r:pickRealm()};S.map.left=Math.round((20+Math.min(30,t))*mmv(4)*more('count'))+bossCount();S.kills=0;D=null;hp=undefined}
 const bossCount=()=>hasAt('thrones')&&S.map.g==null?2:1;
 function openGuardian(g){S.sg[g]-=NEED;S.map={t:GUARD[g][4],g,mods:[],at:{},left:1,r:GUARD[g][3]};S.kills=0;D=null;hp=undefined;log('You break '+NEED+' sigils. '+GUARD[g][0]+' wakes.')}
 // best map you own that you have not been dying to; tier 1 is free only when you have none at all
@@ -380,12 +389,11 @@ if(Math.random()<.3*(A.mat||0)/100){const n=(1+(z/12|0))*e,k=Object.keys(ESS)[R(
 if(M&&boss&&M.g==null&&M.left<=1){const g=GUARD.findIndex((q,i)=>!S.gk[i]&&M.t>=q[5]),k=g>=0?g:GUARD.reduce((a,q,i)=>M.t>=q[5]?i:a,-1);
 if(k>=0&&Math.random()<.2*(1+(A.sig||0)/100)){S.sg[k]++;drop('Sigil of '+GUARD[k][0],'map');log('<span class="r2">Found a sigil of '+GUARD[k][0]+' ('+S.sg[k]+' of '+NEED+').</span>')}}
 if(M){if(--M.left<=0){if(M.g!=null){const first=!S.gk[M.g];S.gk[M.g]++;for(let i=0;i<4;i++)reward(t,z,true,false);for(const i of[2,3,4])S.orbs[ORBS[i][0]]+=2;
-log('<span class="r2">'+GUARD[M.g][0]+' has fallen.'+(first?[' Tiers 11 to 20 are open.',' Tiers 21 to 30 are open.',' There is no floor below you now: maps go on for ever.'][M.g]+' You earned 3 Atlas points.':'')+'</span>')}
-else{const n=M.t+1,got=[],lim=topTier(),was=atPts();
+log('<span class="r2">'+GUARD[M.g][0]+' has fallen.'+(first?[' Tiers 11 to 20 are open.',' Tiers 21 to 30 are open.',' There is no floor below you now: maps go on for ever.'][M.g]:'')+'</span>')}
+else{const n=M.t+1,got=[],lim=topTier();
 if(n<=lim&&Math.random()<(n<=S.top?.7:.12+b/1500)*(1+(A.up||0)/100)){S.maps[n]=(S.maps[n]||0)+1;S.top=Math.max(S.top,n);got.push(n);drop('Map, tier '+n,'map')}
 if(!(A.noback&&M.t<lim)&&Math.random()<(M.t==lim?.9:.65)+b/800+(A.same||0)/100){S.maps[M.t]=(S.maps[M.t]||0)+1;got.push(M.t);drop('Map, tier '+M.t,'map')}
-reward(t,z,true,false);S.ap++;if(!S.td.includes(M.t)&&M.t<=30)S.td.push(M.t);S.rr[realm()]=Math.max(S.rr[realm()]||0,M.t);S.gw=Math.max(0,S.gw-1);
-const won=atPts()-was;if(won)log(won>1?won+' Atlas points earned.':'Atlas point earned.');
+reward(t,z,true,false);S.ap++;S.rr[realm()]=Math.max(S.rr[realm()]||0,M.t);S.gw=Math.max(0,S.gw-1);autoAtlasPoints();
 log(REALM[realm()][0]+', tier '+M.t+' cleared.'+(got.length?' Dropped: '+got.map(x=>'tier '+x).join(' and ')+' map.':' No map dropped.'));
 if(M.t>=S.cap&&++S.wins>=3){S.cap++;S.wins=0}}S.map=null;S.kills=0;if(S.run)nextMap();dirty=true}}
 else{if(boss&&S.z==60&&!S.cleared){S.cleared=true;gift();log('Campaign complete. You have 20 tier 1 maps and the Atlas, and item rarity bonuses now work. Three guardians wait below.');S.kills=0;S.run=true;nextMap();dirty=true}
@@ -443,7 +451,7 @@ h+=`<div class="row">${btn('new',sure?'Click again to erase everything':'Start a
 if(tab=='Atlas'){h='<h2>Atlas</h2>';
 if(!S.cleared)h+='<p class="d">Defeat The Unmade God at the end of act 6 to open the Atlas.</p>';else{
 const left=atFree(),n=peekT!=null?AN[peekT]:null,path=n?atPath(peekT):[],has=new Set([0,...S.atlas]),way_=new Set(path),sum=atSum();
-h+=`<div>${left} points to spend, ${atPts()} of 93 earned.</div><div class="d">Earn points by clearing maps (30), clearing each tier once (30), beating each realm at tiers 1, 10 and 20 (24) and slaying the guardians (9). Changes apply to the next map you open.</div><div class="item" style="min-height:112px">${n?`<b style="color:${n.col}">${n.n}</b>${n.key?' <span class="d">keystone</span>':n.omen?' <span class="d">map modifier</span>':''} <span class="d">${has.has(peekT)?peekT?'(taken)':'':path.length<=left?path.length>1?'(tap again to take this and the '+(path.length-1)+' before it)':'(tap again to take)':'(needs '+path.length+' points)'}</span><br>${peekT?`<span style="color:#b6e36a">${atText(n.g,BON)}</span><br><span style="color:#ff7a6a">${atText(n.b,PEN)}</span>`:'<span class="d">Every path starts here.</span>'}`:'Tap a node to read it, tap again to take it. Tap a far node to see the way there. The largest nodes are keystones that change the rules of your maps, and the pink ones are map modifiers: more danger for more loot.'}</div><div class="row">${btn('zoom','Zoom '+(zoom>1?'out':'in'))}${btn('atfree','Refund all points',0,!S.atlas.length)}</div><div id="tw"><svg viewBox="-160 -160 1120 1120" style="width:${zoom*100}%">`+(ART.atlas??=treeArt(AN,v=>[v.col],400,400,580,[66,110,198,286,374,440,502],12))+
+h+=`<div>${left} points to spend, ${atPts()} earned.</div><div class="d">Earn 1 Atlas point for each completed map. Changes apply to the next map you open.</div><div class="item" style="min-height:112px">${n?`<b style="color:${n.col}">${n.n}</b>${n.key?' <span class="d">keystone</span>':n.omen?' <span class="d">map modifier</span>':''} <span class="d">${has.has(peekT)?peekT?'(taken)':'':path.length<=left?path.length>1?'(tap again to take this and the '+(path.length-1)+' before it)':'(tap again to take)':'(needs '+path.length+' points)'}</span><br>${peekT?`<span style="color:#b6e36a">${atText(n.g,BON)}</span><br><span style="color:#ff7a6a">${atText(n.b,PEN)}</span>`:'<span class="d">Every path starts here.</span>'}`:'Tap a node to read it, tap again to take it. Tap a far node to see the way there. The largest nodes are keystones that change the rules of your maps, and the pink ones are map modifiers: more danger for more loot.'}</div><div class="row">${btn('zoom','Zoom '+(zoom>1?'out':'in'))}${btn('autoatlas','Auto-allocate Atlas points: '+(S.autoAtlas?'on':'off'),S.autoAtlas)}${btn('atfree','Refund all points',0,!S.atlas.length)}</div><div class="d">Auto-allocation greedily takes reachable paths with the best loot-to-risk value.</div><div id="tw"><svg viewBox="-160 -160 1120 1120" style="width:${zoom*100}%">`+(ART.atlas??=treeArt(AN,v=>[v.col],400,400,580,[66,110,198,286,374,440,502],12))+
 AE.map(([a,b])=>`<line x1="${AN[a].x}" y1="${AN[a].y}" x2="${AN[b].x}" y2="${AN[b].y}" class="${has.has(a)&&has.has(b)?'t':(way_.has(a)||has.has(a))&&way_.has(b)||(way_.has(b)||has.has(b))&&way_.has(a)?'w':''}" style="--c:${AN[b].col}"/>`).join('')+
 AN.map((v,k)=>`<circle data-a="at:${k}" cx="${v.x}" cy="${v.y}" r="${v.size}" class="p ${has.has(k)?'a':left>0&&AJ[k].some(i=>has.has(i))?'c':''}" style="--c:${v.col}${k==peekT?';stroke:#fff;stroke-width:4':''}"><title>${v.n}</title></circle>`).join('')+
 AN.map((v,k)=>v.size>12&&k?`<text x="${v.x}" y="${v.y+(v.y<400?-v.size-5:v.size+15)}" text-anchor="middle" font-size="12" fill="${v.col}" style="pointer-events:none;paint-order:stroke;stroke:#0e0b16;stroke-width:4px">${v.n}</text>`:'').join('')+
@@ -453,8 +461,8 @@ if(tab=='World'){h='<h2>Campaign</h2>'+ACTS.map((a,i)=>`<div class="row">${btn('
 if(!S.cleared)h+='<p class="d">Defeat The Unmade God at the end of act 6 to open the endgame: 30 map tiers, 8 realms and 3 guardians.</p>';else{const g=stage(),busy=!!S.map;
 h+=`<div class="d">${g<3?'Your maps can reach tier '+topTier()+'. Collect '+NEED+' sigils and beat '+GUARD[g][0]+' to '+(g<2?'open '+['tiers 11 to 20','tiers 21 to 30'][g]:'go deeper without end')+'.':'Every guardian has fallen. Maps now go on for ever.'} You hold ${maps()} maps; with none, tier 1 is free.</div><div class="row">${btn('auton','Auto-run maps: '+(S.run?'on':'off'),S.run)}${btn('gauto','Auto-fight new guardians: '+(S.ga?'on':'off'),S.ga)}${btn('tab:Atlas','Atlas tree')}</div><div class="d">Auto-run picks your highest tier. After a death it drops a tier until you clear three maps.</div><h2>Guardians</h2>`+
 GUARD.map((q,i)=>`<div class="item"><b>${q[0]}</b> <span class="d">${S.gk[i]?'slain '+S.gk[i]+(S.gk[i]>1?' times':' time'):q[1]}</span><br>${POWER_TEXT[q[2]]}. <span class="d">Sigils drop from bosses in tier ${q[5]} maps and above.</span><div class="row">${btn('guard:'+i,'Fight ('+S.sg[i]+' of '+NEED+' sigils)',0,busy&&S.map.g!=null||S.sg[i]<NEED)}${S.gw>0&&i==g&&S.ga?`<span class="d">Auto-fight tries again after ${S.gw} more maps.</span>`:''}</div></div>`).join('')+
-`<h2>Realms</h2><div class="d">Choose where your maps lead. Beat a realm at tiers 1, 10 and 20 for an Atlas point each.</div><div class="row">${btn('dest:-1','Any realm',S.dest==null)}</div>`+
-REALM.map((q,i)=>`<div class="item"><div class="row" style="margin:0">${btn('dest:'+i,q[0],S.dest==i)}<span style="color:var(--g)">${'★'.repeat(stars(i))}${'☆'.repeat(3-stars(i))}</span><span class="d">${S.rr[i]?'best tier '+S.rr[i]:'not cleared yet'}</span></div><span class="d">${q[2]}: ${POWER_TEXT[q[4]].toLowerCase()}. ${q[1].map(k=>MOB[k]).join(', ')}.</span></div>`).join('')+
+`<h2>Realms</h2><div class="d">Choose where your maps lead. Your best clear in each realm is still tracked.</div><div class="row">${btn('dest:-1','Any realm',S.dest==null)}</div>`+
+REALM.map((q,i)=>`<div class="item"><div class="row" style="margin:0">${btn('dest:'+i,q[0],S.dest==i)}<span class="d">${S.rr[i]?'best tier '+S.rr[i]:'not cleared yet'}</span></div><span class="d">${q[2]}: ${POWER_TEXT[q[4]].toLowerCase()}. ${q[1].map(k=>MOB[k]).join(', ')}.</span></div>`).join('')+
 '<h2>Open a map</h2><div class="row">'+Array.from({length:S.top},(_,i)=>i+1).filter(n=>S.maps[n]||n==1||n>S.top-3).map(n=>btn('run:'+n,'Tier '+n+(n==1&&!maps()?' (free)':' x'+(S.maps[n]||0)),S.map&&S.map.t==n,!!S.map||!S.maps[n]&&!(n==1&&!maps()))).join('')+'</div>'}}
 const oldA=$('aw'),al=oldA?.scrollLeft,at_=oldA?.scrollTop,old=$('tw'),sl=old?.scrollLeft,st=old?.scrollTop;$('panel').innerHTML=h;{const a=$('aw');if(a){a.scrollLeft=oldA?al:(a.scrollWidth-a.clientWidth)/2;a.scrollTop=oldA?at_:(a.scrollHeight-a.clientHeight)/2}}const tw=$('tw');if(tw&&old&&twTab==tab){tw.scrollLeft=sl;tw.scrollTop=st}else if(tw){const n=tab=='Atlas'?AN[0]:N[S.cls];tw.scrollLeft=PAD+(n.x+boxOf()[0])/boxOf()[1]*(tw.scrollWidth-PAD*2)-tw.clientWidth/2;tw.scrollTop=PAD+(n.y+boxOf()[0])/boxOf()[1]*(tw.scrollHeight-PAD*2)-tw.clientHeight/2}twTab=tab}
 const ADJ=N.map(()=>[]);E.forEach(([a,b])=>{ADJ[a].push(b);ADJ[b].push(a)});
@@ -536,8 +544,8 @@ if(a=='applyt'&&sugT){if(S.tree.join()==sugT.from)S.tree=sugT.tree;else log('You
 if(a=='applyb'&&sugB){S.active=sugB.active;sugB.active.forEach(i=>S.links[i]=[...sugB.links[i]]);S.skill=S.active[0];sugB=null}if(a=='act'){S.map=null;S.z=n*10+1;S.kills=0;spawn()}if(a=='quit'){S.map=null;S.kills=0;spawn()}
 if(a=='run'){S.cap=Math.max(S.cap,n);S.wins=0;openMap(n);spawn()}
 if(a=='auton'){S.run=!S.run;if(S.run&&!S.map&&S.cleared){nextMap();spawn()}}
-if(a=='at'){const p=atPath(n);if(peekT==n&&p.length&&p.length<=atFree())S.atlas.push(...p);peekT=n}
-if(a=='dest')S.dest=n<0?null:n;if(a=='gauto')S.ga=!S.ga;if(a=='guard'&&S.sg[n]>=NEED){if(S.map&&S.map.g==null)S.maps[S.map.t]=(S.maps[S.map.t]||0)+1;openGuardian(n);spawn()}if(a=='atfree')S.atlas=[];
+if(a=='at'){const p=atPath(n);if(peekT==n&&p.length&&p.length<=atFree())S.atlas.push(...p);peekT=n;autoAtlasPoints()}
+if(a=='dest')S.dest=n<0?null:n;if(a=='gauto')S.ga=!S.ga;if(a=='guard'&&S.sg[n]>=NEED){if(S.map&&S.map.g==null)S.maps[S.map.t]=(S.maps[S.map.t]||0)+1;openGuardian(n);spawn()}if(a=='autoatlas'){S.autoAtlas=!S.autoAtlas;autoAtlasPoints()}if(a=='atfree'){S.atlas=[];autoAtlasPoints()}
 if(a=='up'){S.z--;S.push=false;S.kills=0;spawn()}if(a=='down'){S.z++;S.kills=0;spawn()}if(a=='push')S.push=!S.push;
 if(a=='sel')sel=n;if(a=='craft'){sel=n;tab='Forge'}
 if(['orb','hone','ess','bench'].includes(a)){const x=find();if(x)x.or??=x.r}
@@ -1327,5 +1335,5 @@ let last=Date.now(),saveAt=0;
 setInterval(()=>{const now=Date.now();let d=Math.min(60,(now-last)/1000);last=now;ageDrops(d);while(d>0&&S.cls!=null&&S.name){step(Math.min(.1,d));d-=.1}
 S.time=now;if(now>saveAt){saveAt=now+3000;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(dirty&&!document.querySelector('#panel:hover'))render();draw()},100);
-autoTreePoints();render();
+autoTreePoints();autoAtlasPoints();render();
 </script>
