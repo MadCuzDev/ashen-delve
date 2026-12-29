@@ -346,6 +346,9 @@ const gaps=[[0],[1,5],[2],[3],[4,7],[6]],col='#ff6af0';gaps.forEach((list,a)=>{c
 list.forEach((m,j)=>{const n=put(d+(list.length>1?(j?6:-6):0),472,MM[m][0],'loot'+MM[m][5],modKey(m)+'1',15,col);AN[n].omen=true;tie(hub,n)})})
 // outer XP branches extend the Atlas; appended so existing save indices stay valid
 ATLAS.forEach((region,a)=>{const d=a*60-90,far=AN.findIndex(n=>n.n===region[9][0]),key=AN.findIndex(n=>n.n===region[10][0]);let n=put(d-8,540,'XP Gain '+region[0]+' I','xp10','',8,'#7fd8ff');tie(far,n);n=put(d+8,540,'XP Gain '+region[0]+' II','xp20','',14,'#7fd8ff');tie(key,n)});
+// a second outer ring doubles the Atlas; every new node is appended after the old ones
+ATLAS.forEach((region,a)=>{const d=a*60-90,far=AN.findIndex(n=>n.n===region[9][0]),key=AN.findIndex(n=>n.n===region[10][0]),xpI=AN.findIndex(n=>n.n==='XP Gain '+region[0]+' I'),xpII=AN.findIndex(n=>n.n==='XP Gain '+region[0]+' II'),anchors=[far,key,xpI,xpII,far,key],offsets=[-25,-15,-5,5,15,25],bonuses=['qty2','rar2','orb2','mat2','up2','same2','xp2'];
+offsets.forEach((offset,j)=>{let prev=anchors[j];for(let step=0;step<5;step++){const n=put(d+offset,600+step*50,'Outer '+region[0]+' '+(j+1)+'.'+(step+1),bonuses[(a*6+j+step)%bonuses.length],'',step===4?12:8,region[1]);tie(prev,n);prev=n}if(j===0||j===3||(a<3&&j===5)){const n=put(d+offset,850,'Outer '+region[0]+' '+(j+1)+' Apex','up4 same3','',12,region[1]);tie(prev,n)}})});
 }
 const AJ=AN.map(()=>[]);AE.forEach(([a,b])=>{AJ[a].push(b);AJ[b].push(a)});
 const atSum=(list=S.atlas)=>list.reduce((t,k)=>{const n=AN[k];for(const o of[n.g,n.b])for(const a in o)t[a]=(t[a]||0)+o[a];return t},{});
@@ -367,6 +370,8 @@ S.atlas=tree;const added=S.atlas.length-before;if(added){dirty=true;log('Auto-al
 const stage=()=>S.gk[0]?S.gk[1]?S.gk[2]?3:2:1:0,topTier=()=>Math.max(S.top,[10,20,30,1e6][stage()]);
 const hasAt=k=>!!(S.map&&S.map.at&&S.map.at[k]);
 const more=k=>1+((S.map&&S.map.at&&S.map.at[k])||0)/100,maps=()=>Object.values(S.maps).reduce((a,n)=>a+(n||0),0);
+// Higher-tier runs increasingly favour the next tier and preserving the current tier.
+const mapTierBias=t=>Math.min(.55,Math.max(0,t-1)*.02);
 // a random realm, unless the player chose one
 function pickRealm(){return S.dest!=null?S.dest:R(8)}
 function openMap(t){if(S.maps[t]>0)S.maps[t]--;const at=atSum();S.map={t,mods:omens(at),at,left:0,r:pickRealm()};S.map.left=Math.round((20+Math.min(30,t))*mmv(4)*more('count'))+bossCount();S.kills=0;D=null;hp=undefined}
@@ -426,7 +431,7 @@ if(mon.pw=='unmade'){const at=[.75,.5,.25][mon.step];if(at&&mon.hp<mon.max*at){m
 if(mon.pw=='delver'&&mon.hp<=0&&mon.step<2){mon.step++;mon.hp=mon.max*.33;mon.ward=2;log('The First Delver rises again.')}}
 function powers(dt,t){mon.age+=dt;mon.ward=Math.max(0,mon.ward-dt);if(mon.pw=='tide')mana=Math.max(0,mana-maxMana(t)*.06*dt);if(mon.pw=='briar')mon.hp=Math.min(mon.max,mon.hp+mon.max*.01*dt)}
 const hitRate=()=>more('haste')*(S.map&&S.map.mods.includes(6)?1.4:1)*(mon.pw=='furnace'&&mon.hp<mon.max/2?2:1),rage=()=>1+Math.max(0,mon.age-120)*.05,hitForce=()=>rage()*(mon.pw=='ash'?1+mon.age*.05:mon.pw=='twin'&&(mon.age/6|0)%2?2:1);
-const need=l=>Math.round(40*Math.pow(1.22,Math.min(l,40)-1)*Math.pow(1.07,Math.max(0,l-40)));
+const need=l=>Math.round(40*Math.pow(1.20,Math.min(l,40)-1)*Math.pow(1.05,Math.max(0,l-40)));
 function reward(t,z,boss,el){
 S.xp+=Math.round(6*Math.pow(1.12,z-1)*(boss?6:el?2.5:1)*xpGain());
 let leveled=false;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;leveled=true;log('Level '+S.lv+'. You gained a passive point'+(S.lv%10==0?' and an Ascendancy point':'')+'.');SKILLS.forEach(k=>k[7]==S.lv&&log('New skill unlocked: '+k[0]+'.'));if(SLOT_LV.includes(S.lv))log('Your skills gained a support slot.');dirty=true}if(leveled)autoTreePoints();
@@ -458,8 +463,8 @@ if(k>=0&&Math.random()<.2*(1+(A.sig||0)/100)){S.sg[k]++;drop('Sigil of '+GUARD[k
 if(M){if(--M.left<=0){if(M.g!=null){const first=!S.gk[M.g];S.gk[M.g]++;for(let i=0;i<4;i++)reward(t,z,true,false);for(const i of[2,3,4])S.orbs[ORBS[i][0]]+=2;
 log('<span class="r2">'+GUARD[M.g][0]+' has fallen.'+(first?[' Tiers 11 to 20 are open.',' Tiers 21 to 30 are open.',' There is no floor below you now: maps go on for ever.'][M.g]:'')+'</span>')}
 else{const n=M.t+1,got=[],lim=topTier();
-if(n<=lim&&Math.random()<(n<=S.top?.7:.12+b/1500)*(1+(A.up||0)/100)){S.maps[n]=(S.maps[n]||0)+1;S.top=Math.max(S.top,n);got.push(n);drop('Map, tier '+n,'map')}
-if(!(A.noback&&M.t<lim)&&Math.random()<(M.t==lim?.9:.65)+b/800+(A.same||0)/100){S.maps[M.t]=(S.maps[M.t]||0)+1;got.push(M.t);drop('Map, tier '+M.t,'map')}
+if(n<=lim&&Math.random()<(n<=S.top?.7:.12+mapTierBias(M.t)+b/1500)*(1+(A.up||0)/100)){S.maps[n]=(S.maps[n]||0)+1;S.top=Math.max(S.top,n);got.push(n);drop('Map, tier '+n,'map')}
+if(!(A.noback&&M.t<lim)&&Math.random()<Math.min(.9,(M.t==lim?.9:.65)+mapTierBias(M.t))+b/800+(A.same||0)/100){S.maps[M.t]=(S.maps[M.t]||0)+1;got.push(M.t);drop('Map, tier '+M.t,'map')}
 reward(t,z,true,false);S.ap++;S.rr[realm()]=Math.max(S.rr[realm()]||0,M.t);S.gw=Math.max(0,S.gw-1);autoAtlasPoints();
 log(REALM[realm()][0]+', tier '+M.t+' cleared.'+(got.length?' Dropped: '+got.map(x=>'tier '+x).join(' and ')+' map.':' No map dropped.'));
 if(M.t>=S.cap&&++S.wins>=3){S.cap++;S.wins=0}}S.map=null;S.kills=0;if(S.run)nextMap();dirty=true}}
@@ -536,11 +541,11 @@ h+=`<div class="row">${btn('new',sure?'Click again to erase everything':'Start a
 if(tab=='Atlas'){h='<h2>Atlas</h2>';
 if(!S.cleared)h+='<p class="d">Defeat The Unmade God at the end of act 6 to open the Atlas.</p>';else{
 const left=atFree(),n=peekT!=null?AN[peekT]:null,path=n?atPath(peekT):[],has=new Set([0,...S.atlas]),way_=new Set(path),sum=atSum();
-h+=`<div>${left} points to spend, ${atPts()} earned.</div><div class="d">Earn 1 Atlas point for each completed map. Changes apply to the next map you open.</div><div class="item" style="min-height:112px">${n?`<b style="color:${n.col}">${n.n}</b>${n.key?' <span class="d">keystone</span>':n.omen?' <span class="d">map modifier</span>':''} <span class="d">${has.has(peekT)?peekT?'(taken)':'':path.length<=left?path.length>1?'(tap again to take this and the '+(path.length-1)+' before it)':'(tap again to take)':'(needs '+path.length+' points)'}</span><br>${peekT?`<span style="color:#b6e36a">${atText(n.g,BON)}</span><br><span style="color:#ff7a6a">${atText(n.b,PEN)}</span>`:'<span class="d">Every path starts here.</span>'}`:'Tap a node to read it, tap again to take it. Tap a far node to see the way there. The largest nodes are keystones that change the rules of your maps, and the pink ones are map modifiers: more danger for more loot. Blue XP nodes increase experience gain.'}</div><div class="row">${btn('zoom','Zoom '+(zoom>1?'out':'in'))}${btn('autoatlas','Auto-allocate Atlas points: '+(S.autoAtlas?'on':'off'),S.autoAtlas)}${btn('atfree','Refund all points',0,!S.atlas.length)}</div><div class="d">Auto-allocation greedily takes reachable paths with the best loot-to-risk value.</div><div id="tw"><svg viewBox="-220 -220 1240 1240" style="width:${zoom*treeScale()*100}%">`+(ART.atlas??=treeArt(AN,v=>[v.col],400,400,600,[66,110,198,286,374,440,502,540],12))+
+h+=`<div>${left} points to spend, ${atPts()} earned.</div><div class="d">Earn 1 Atlas point for each completed map. Changes apply to the next map you open.</div><div class="item" style="min-height:112px">${n?`<b style="color:${n.col}">${n.n}</b>${n.key?' <span class="d">keystone</span>':n.omen?' <span class="d">map modifier</span>':''} <span class="d">${has.has(peekT)?peekT?'(taken)':'':path.length<=left?path.length>1?'(tap again to take this and the '+(path.length-1)+' before it)':'(tap again to take)':'(needs '+path.length+' points)'}</span><br>${peekT?`<span style="color:#b6e36a">${atText(n.g,BON)}</span><br><span style="color:#ff7a6a">${atText(n.b,PEN)}</span>`:'<span class="d">Every path starts here.</span>'}`:'Tap a node to read it, tap again to take it. Tap a far node to see the way there. The largest nodes are keystones that change the rules of your maps, and the pink ones are map modifiers: more danger for more loot. Blue XP nodes increase experience gain.'}</div><div class="row">${btn('zoom','Zoom '+(zoom>1?'out':'in'))}${btn('autoatlas','Auto-allocate Atlas points: '+(S.autoAtlas?'on':'off'),S.autoAtlas)}${btn('atfree','Refund all points',0,!S.atlas.length)}</div><div class="d">Auto-allocation greedily takes reachable paths with the best loot-to-risk value.</div><div id="tw"><svg viewBox="-600 -600 2000 2000" style="width:${zoom*treeScale()*100}%">`+(ART.atlas??=treeArt(AN,v=>[v.col],400,400,900,[66,110,198,286,374,440,502,540,600,700,800,850],12))+
 AE.map(([a,b])=>`<line x1="${AN[a].x}" y1="${AN[a].y}" x2="${AN[b].x}" y2="${AN[b].y}" class="${has.has(a)&&has.has(b)?'t':(way_.has(a)||has.has(a))&&way_.has(b)||(way_.has(b)||has.has(b))&&way_.has(a)?'w':''}" style="--c:${AN[b].col}"/>`).join('')+
 AN.map((v,k)=>`<circle data-a="at:${k}" cx="${v.x}" cy="${v.y}" r="${v.size}" class="p ${has.has(k)?'a':left>0&&AJ[k].some(i=>has.has(i))?'c':''}" style="--c:${v.col}${k==peekT?';stroke:#fff;stroke-width:4':''}"><title>${v.n}</title></circle>`).join('')+
 AN.map((v,k)=>v.size>12&&k?`<text x="${v.x}" y="${v.y+(v.y<400?-v.size-5:v.size+15)}" text-anchor="middle" font-size="12" fill="${v.col}" style="pointer-events:none;paint-order:stroke;stroke:#0e0b16;stroke-width:4px">${v.n}</text>`:'').join('')+
-ATLAS.map((b,i)=>{const q=(i*60-90)*Math.PI/180;return`<text x="${400+Math.cos(q)*580}" y="${406+Math.sin(q)*580}" text-anchor="middle" font-size="24" fill="${b[1]}">${b[0]}</text>`}).join('')+
+ATLAS.map((b,i)=>{const q=(i*60-90)*Math.PI/180;return`<text x="${400+Math.cos(q)*950}" y="${406+Math.sin(q)*950}" text-anchor="middle" font-size="24" fill="${b[1]}">${b[0]}</text>`}).join('')+
 `</svg></div><p><span style="color:#b6e36a">${atText(sum,BON)||'No Atlas bonuses yet.'}</span><br><span style="color:#ff7a6a">${atText(sum,PEN)}</span></p>`}}
 if(tab=='World'){h='<h2>Campaign</h2>'+ACTS.map((a,i)=>`<div class="row">${btn('act:'+i,'Act '+(i+1)+': '+a[0],!S.map&&act()==i,S.best<i*10+1)}<span class="d">${S.best>i*10+10||(i==5&&S.cleared)?'cleared':'boss: '+a[1]}</span></div>`).join('')+'<h2>Endgame</h2>';
 if(!S.cleared)h+='<p class="d">Defeat The Unmade God at the end of act 6 to open the endgame: 30 map tiers, 8 realms and 3 guardians.</p>';else{const g=stage(),busy=!!S.map;
@@ -568,7 +573,7 @@ rings.forEach((r,i)=>h+=`<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:none
 nodes.forEach((n,i)=>{const all=cols(n),c=main(n),b=n.size>=big;h+=`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.size*(b?3.2:2.3)}" style="fill:url(#h${c.slice(1)})"/>`;
 if(b)for(let j=0;j<8;j++){const q=j*.7854+i,r=n.size+7*k;h+=`<circle cx="${(n.x+Math.cos(q)*r).toFixed(1)}" cy="${(n.y+Math.sin(q)*r).toFixed(1)}" r="${(j%2?1.8:2.7)*k}" style="fill:${j%2?'#fff3cf':all[(j>>1)%all.length]||c}"/>`}});return h+'</g>'}
 const KEY_=()=>'<div class="row key">'+Object.values(TREE_STYLE).map(h=>`<span style="--c:${h[0]}">${h[1]}</span>`).join('')+'</div>';
-let ART={};const WIDE_K=2000/1120,ATLAS_WIDE_K=1.3,boxOf=()=>tab=='Atlas'?[220,1240]:[600,2000],treeScale=()=>tab=='Tree'?WIDE_K:tab=='Atlas'?ATLAS_WIDE_K:1;
+let ART={};const WIDE_K=2000/1120,ATLAS_WIDE_K=2000/1240*1.3,boxOf=()=>[600,2000],treeScale=()=>tab=='Tree'?WIDE_K:tab=='Atlas'?ATLAS_WIDE_K:1;
 let twTab='',peekA=null,peekT=null,peek,sure=false,zoom=2.8,azoom=1,sugT=null,sugB=null;
 function sugMode(){if(typeof S.sugBal=='boolean')return S.sugBal?'survival':'damage';return['damage','survival','balanced'].includes(S.sugBal)?S.sugBal:'balanced'}
 function sugName(mode=sugMode()){return({damage:'damage only',survival:'damage and survival',balanced:'balanced'})[mode]||'balanced'}
