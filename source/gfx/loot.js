@@ -4,7 +4,7 @@ lootsword(c){const g=new THREE.Group(),h=pivot(g,0,.1,-.3);W_.sword(h,{len:.85})
 lootorb(c){const g=new THREE.Group();add(g,ball(.13,20,14),M('gold','#e0b060'),[0,.16,0]);add(g,band(.17,.022),M('gold','#ffd890'),[0,.16,0],[1.2,.3,0]);add(g,band(.17,.022),M('gold','#ffd890'),[0,.16,0],[.3,1.4,0]);add(g,ball(.065,10,8),M('glow',c),[0,.16,.1]);return g},
 lootmat(){const g=new THREE.Group();add(g,cluster_(3,.8,2),M('ice','#c8b088'),[0,.13,0],[0,0,0],[.3,.3,.3]);return g},
 lootmap(c){const g=new THREE.Group();add(g,tube_(.075,.075,.5,16),M('bone','#f0e2c0'),[0,.1,0],[0,.5,1.5708]);for(const e of[-1,1])add(g,tube_(.1,.1,.05,16),M('gold','#c9973f'),[Math.cos(.5)*e*.25,.1,-Math.sin(e*.5)*.25],[0,.5,1.5708]);add(g,band(.085,.02),M('glow',c),[0,.1,0],[0,2.07,0]);return g}});
-const LOOTC={r0:'#d6d2c8',r1:'#6f8fff',r2:'#ffd23c',orb:'#ffb04a',mat:'#c8b080',map:'#ff4a3a'};let lying=[];
+const LOOTC={r0:'#d6d2c8',r1:'#6f8fff',r2:'#ffd23c',r3:'#e2a0ff',orb:'#ffb04a',mat:'#c8b080',map:'#ff4a3a'};let lying=[];
 function loot3(dt){for(const d of drops){if(d.t<0)continue;const kind=d.kind,beam=DROP[kind]?.[3],fly=Math.min(1,d.t/.4),take=lootTake(d),c=LOOTC[kind]||'#ffffff';
 let x=(d.x0+(d.x-d.x0)*fly)/30,z=(d.y0+(d.y-d.y0)*fly)/30,y=.02+Math.sin(fly*3.14159)*1.9;if(take){const k=take*take;x+=(hx/30-x)*k;z+=(hy/30-z)*k;y+=k*1.3}
 if(!d.o&&lying.length<60){d.o=prop(W3.sc,kind=='map'?'lootmap':kind=='orb'?'lootorb':kind=='mat'?'lootmat':'lootsword',x,z,d.x%6,1.25,c);lying.push(d)}

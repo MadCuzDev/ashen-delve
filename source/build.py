@@ -95,7 +95,7 @@ sub("""GUARD.map((q,i)=>`<div class="item"><b>${q[0]}</b>""","""GUARD.map((q,i)=
 sub("""after ${S.gw} more maps.</span>`:''}</div></div>`).join('')""","""after ${S.gw} more maps.</span>`:''}</div></div></div>`).join('')""")
 sub("""REALM.map((q,i)=>`<div class="item"><div class="row" style="margin:0">""","""REALM.map((q,i)=>`<div class="item it"><div class="boss_" style="--q:${LOOK[i].rim}">${pic('m:m'+(30+i))}</div><div><div class="row" style="margin:0">""")
 sub("""${q[1].map(k=>MOB[k]).join(', ')}.</span></div>`""","""${q[1].map(k=>MOB[k]).join(', ')}.</span></div></div>`""")
-sub("""${!it||!S.orbs[o[0]]?'disabled':''}>${o[1]}""","""${!it||!S.orbs[o[0]]?'disabled':''}>${pic('p:iOrb:'+ORBC[o[0]],'mini')}${o[1]}""")
+sub("""${!forgeOK(it,'orb',o[0])?'disabled':''}>${o[1]}""","""${!forgeOK(it,'orb',o[0])?'disabled':''}>${pic('p:iOrb:'+ORBC[o[0]],'mini')}${o[1]}""")
 sub("setQuality(S.gfx??S.gfxQ??(Math.min(globalThis.innerWidth||999,globalThis.innerHeight||999)<560?1:2));","const firstQ=()=>Math.min(globalThis.innerWidth||999,globalThis.innerHeight||999)<560?1:2;setQuality(S.gfx??S.gfxQ??firstQ());")
 sub('let ly=Math.max(150,','let ly=Math.max(w<560?182:150,')
 # minimap
